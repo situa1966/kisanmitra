@@ -15,4 +15,4 @@ Run `npm run build` to generate `dist/`. Serve that directory with a static web 
 
 Replace the product and experiment images in `public/images/` using their existing filenames and rebuild.
 
-Waitlist entries, pre-bookings, creator signups, and the launch countdown are stored in the browser. The countdown starts on the first visit. Calculator values come from the project brief. Tree mode estimates the Amrit-Sponge cost at ₹0.60 per sapling, while the synthetic hydrogel and fruit waste figures use per-acre rates.
+The English/Odia preference, waitlist entries, pre-bookings, creator signups, and launch countdown are stored in the browser. The countdown starts on the first visit. Both material calculators use the student project estimates in the brief, scaled by acres or by the number of 18-pod boxes.

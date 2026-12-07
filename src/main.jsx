@@ -1,7 +1,8 @@
 import React from 'preact/compat';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { creatorSteps, ingredients, journey, products } from './content';
+import { FieldCalculator, BoxCalculator } from './calculators';
+import { formatters, ingredientIcons, interpolate, journeyPhotos, languages, languageKey, nav, products, translations } from './content';
 import './styles.css';
 
 const paths = {
@@ -29,8 +30,19 @@ function Icon({ name, size = 20 }) {
 
 const storageKey = 'kisanmitra-mvp-v1';
 const day = 86400000;
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
-const nav = [['Amrit-Hive', 'amrit-hive'], ['Science', 'science'], ['Her Journey', 'journey'], ['Founder', 'founder']];
+
+function readLanguage() {
+  try {
+    return localStorage.getItem(languageKey) === 'or' ? 'or' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+function withEmphasis(template, key, value) {
+  const [before, after] = template.split(`{${key}}`);
+  return <>{before}<strong>{value}</strong>{after}</>;
+}
 
 function readState() {
   const initial = { launchAt: Date.now() + 30 * day, waitlist: [], orders: [], creators: [] };
@@ -47,7 +59,7 @@ function readState() {
   return initial;
 }
 
-function Countdown({ target }) {
+function Countdown({ target, t, formats }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -55,21 +67,21 @@ function Countdown({ target }) {
   }, []);
   const seconds = Math.max(0, Math.ceil((target - now) / 1000));
   const parts = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
-  return <span className="countdown" role="timer" aria-label="Time until the planned launch">
-    {seconds ? <><span>{parts[0]} days</span><span>{parts.slice(1).map(n => String(n).padStart(2, '0')).join(' : ')}</span></> : 'Research countdown complete'}
+  return <span className="countdown" role="timer" aria-label={t.timer}>
+    {seconds ? <><span>{formats.number(parts[0])} {parts[0] === 1 ? t.day : t.days}</span><span>{parts.slice(1).map(formats.padded).join(' : ')}</span></> : t.countdownDone}
   </span>;
 }
 
-function Photo({ image, fallback, alt, eager = false }) {
+function Photo({ image, fallback, alt, unavailable, eager = false }) {
   const [attempt, setAttempt] = useState(0);
   const filename = attempt ? fallback : image;
   return <div className="photo">
     {filename && attempt < 2 ? <img src={`${import.meta.env.BASE_URL}images/${filename}`} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setAttempt(n => n + 1)} /> :
-      <div className="photo-placeholder"><Icon name="hive" size={54} /><strong>{alt}</strong><small>{image}</small></div>}
+      <div className="photo-placeholder"><Icon name="hive" size={54} /><strong>{alt}</strong><small>{unavailable}</small></div>}
   </div>;
 }
 
-function Modal({ title, children, close }) {
+function Modal({ title, children, close, closeLabel }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -83,44 +95,16 @@ function Modal({ title, children, close }) {
   }, []);
   return <dialog ref={ref} className="modal" aria-labelledby="modal-title" onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <div className="modal-body">
-      <button type="button" className="icon-button modal-close" aria-label="Close dialog" onClick={close}><Icon name="close" /></button>
+      <button type="button" className="icon-button modal-close" aria-label={closeLabel} onClick={close}><Icon name="close" /></button>
       <h2 id="modal-title">{title}</h2>
       {children}
     </div>
   </dialog>;
 }
 
-function Calculator() {
-  const [mode, setMode] = useState('acres');
-  const [acres, setAcres] = useState(1);
-  const [trees, setTrees] = useState(50);
-  const acreMode = mode === 'acres';
-  const amount = acreMode ? acres : trees;
-  const cost = amount * (acreMode ? 239 : 0.6);
-  return <div className="calculator">
-    <div>
-      <p className="eyebrow"><Icon name="leaf" size={16} /> Farm & garden estimates</p>
-      <h3>Impact & Savings Calculator</h3>
-      <div className="segmented" aria-label="Calculator unit">
-        <button type="button" aria-pressed={acreMode} onClick={() => setMode('acres')}>Acres of moong</button>
-        <button type="button" aria-pressed={!acreMode} onClick={() => setMode('trees')}>Tree saplings</button>
-      </div>
-      <label className="range-label" htmlFor="area">{acreMode ? 'Growing area' : 'Number of saplings'} <strong>{amount} {acreMode ? (amount === 1 ? 'acre' : 'acres') : 'trees'}</strong></label>
-      <input id="area" type="range" min={acreMode ? 1 : 10} max={acreMode ? 10 : 500} value={amount} onInput={event => (acreMode ? setAcres : setTrees)(Number(event.target.value))} />
-      <div className="range-ends"><span>{acreMode ? '1 acre' : '10 trees'}</span><span>{acreMode ? '10 acres' : '500 trees'}</span></div>
-    </div>
-    <div className="calculator-results" aria-live="polite">
-      <div><span>Amrit-Sponge cost</span><strong>{money.format(cost)}</strong></div>
-      <div><span>Synthetic hydrogel</span><strong>{acreMode ? money.format(amount * 2000) : '—'}</strong></div>
-      <div><span>Estimated savings</span><strong>{acreMode ? money.format(amount * 1761) : '—'}</strong></div>
-      <div><span>Fruit waste recycled</span><strong>{acreMode ? `${amount * 10} kg` : '—'}</strong></div>
-      {!acreMode && <p>Per-tree estimates cover Amrit-Sponge at ₹0.60 per sapling. The comparison and recycling figures use per-acre rates.</p>}
-    </div>
-  </div>;
-}
-
 function App() {
   const [state, setState] = useState(readState);
+  const [language, setLanguage] = useState(readLanguage);
   const [mode, setMode] = useState('shop');
   const [flipped, setFlipped] = useState(false);
   const [backLoaded, setBackLoaded] = useState(false);
@@ -129,7 +113,31 @@ function App() {
   const [productId, setProductId] = useState(products[0].id);
   const [quantity, setQuantity] = useState('1');
   const [error, setError] = useState('');
+  const header = useRef(null);
+  const t = translations[language];
+  const formats = formatters(language);
+  const { number, money } = formats;
   const product = products.find(item => item.id === productId);
+  const countText = (key, count) => interpolate(t[key][Number(count === 1)], { count: number(count) });
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = t.pageTitle;
+    document.querySelector('meta[name="description"]').content = t.description;
+    try {
+      localStorage.setItem(languageKey, language);
+    } catch {
+      // The selected language still applies for the current visit.
+    }
+  }, [language]);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-offset', `${header.current.offsetHeight + 12}px`);
+    });
+    observer.observe(header.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     function sync(event) {
@@ -156,24 +164,30 @@ function App() {
     setModal({ kind, step });
   }
 
+  function handleInvalid(event) {
+    event.preventDefault();
+    if (event.currentTarget.querySelector(':invalid') === event.target) event.target.focus();
+    setError('invalidError');
+  }
+
   function submit(event, kind) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
     if (!values.name || (kind === 'orders' && (!values.city || !values.phone)) || (kind === 'creators' && !values.district)) {
-      setError('Please fill in the required fields.');
+      setError('requiredError');
       return;
     }
     const id = `KM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const entry = { ...values, id, createdAt: new Date().toISOString() };
-    if (kind === 'orders') Object.assign(entry, { product: product.name, quantity: Number(quantity), total: Number(quantity) * product.price });
+    if (kind === 'orders') Object.assign(entry, { product: translations.en.productNames[product.id][0], quantity: Number(quantity), total: Number(quantity) * product.price });
     try {
       const latest = JSON.parse(localStorage.getItem(storageKey)) || state;
       const next = { ...latest, [kind]: [...(latest[kind] || []), entry] };
       localStorage.setItem(storageKey, JSON.stringify(next));
       setState(next);
     } catch {
-      setError('This browser could not save your details. Check whether browser storage is available and try again.');
+      setError('storageError');
       return;
     }
     setError('');
@@ -182,143 +196,149 @@ function App() {
     setModal({ kind: 'confirmation' });
   }
 
-  const titles = { waitlist: 'Join the 30-day research waitlist', order: 'Reserve early access', confirmation: {
-    waitlist: 'You’re on the waitlist!',
-    orders: 'Pre-Order Reserved!',
-    creators: 'Welcome to the KisanMitra Creator Family!',
-  }[receipt?.kind], journey: modal?.step?.title };
+  const journeyStep = t.journey[modal?.step];
+  const titles = { waitlist: t.waitTitle, order: t.orderTitle, confirmation: t.confirmation[receipt?.kind], journey: journeyStep?.[0] };
 
   return <>
-    <a className="skip-link" href="#main">Skip to content</a>
-    <div className="announcement"><span><strong>Research Phase MVP</strong> · Launch in 30 days<span className="announcement-detail">! Join the Waitlist or Pre-Book Early Access.</span></span><Countdown target={state.launchAt} /></div>
-    <header className="header">
+    <a className="skip-link" href="#main">{t.skip}</a>
+    <div className="announcement"><span><strong>{t.researchPhase}</strong> · {t.launch}<span className="announcement-detail">{t.launchDetail}</span></span><Countdown target={state.launchAt} t={t} formats={formats} /></div>
+    <header className="header" ref={header}>
       <div className="header-inner">
         <a className="brand" href="#amrit-hive" onClick={() => setMode('shop')}>
           <span className="brand-mark"><Icon name="hive" size={36} /></span>
-          <span><strong>KisanMitra<span>.store</span></strong><small>AMRITSEED</small></span>
+          <span><strong>{t.brand}<span>{t.brandSuffix}</span></strong><small>{t.seedBrand}</small></span>
         </a>
-        <nav className="mode-switch" aria-label="Store mode">
-          <a href="#amrit-hive" aria-label="Buy & Explore (Customer / Kisan)" aria-current={mode === 'shop' ? 'location' : undefined} onClick={() => setMode('shop')}><Icon name="leaf" size={15} /> Buy & Explore</a>
-          <a href="#creators" aria-label="Women Creators (Earn From Home)" aria-current={mode === 'creators' ? 'location' : undefined} onClick={() => setMode('creators')}><Icon name="people" size={15} /> Women Creators</a>
-        </nav>
-        <nav className="main-nav" aria-label="Main navigation">{nav.map(([label, id]) => <a href={`#${id}`} key={id} onClick={() => setMode('shop')}>{label}</a>)}</nav>
-        <button className="button green header-button" onClick={() => open('waitlist')}>Join Waitlist <Icon name="arrow" size={16} /></button>
+        <div className="header-switches">
+          <nav className="mode-switch" aria-label={t.storeMode}>
+            <a href="#amrit-hive" aria-label={t.shopLabel} aria-current={mode === 'shop' ? 'location' : undefined} onClick={() => setMode('shop')}><Icon name="leaf" size={15} /> {t.shop}</a>
+            <a href="#creators" aria-label={t.creatorModeLabel} aria-current={mode === 'creators' ? 'location' : undefined} onClick={() => setMode('creators')}><Icon name="people" size={15} /> {t.creatorMode}</a>
+          </nav>
+          <div className="language-switch" role="group" aria-label={t.language}>
+            {Object.entries(languages).map(([id, label]) => <button type="button" key={id} lang={id} aria-pressed={id === language} onClick={() => setLanguage(id)}>{label}</button>)}
+          </div>
+        </div>
+        <nav className="main-nav" aria-label={t.mainNav}>{nav.map(([label, id]) => <a href={`#${id}`} key={id} onClick={() => setMode('shop')}>{t[label]}</a>)}</nav>
+        <button className="button green header-button" onClick={() => open('waitlist')}>{t.join} <Icon name="arrow" size={16} /></button>
       </div>
     </header>
     <main id="main">
       <section className="hero" id="amrit-hive">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <p className="badge research-badge"><span /> Bal Vaigyanik 2026–27 · Research MVP</p>
-            <h1>One Honeycomb Pod.<br /><em>14 Days of Water.</em><br />Zero Plastic.</h1>
-            <p className="hero-description">Meet <strong>AMRIT-HIVE</strong>. 18 biodegradable fruit-peel bio-hydrogel seed pods infused with living Beejamrit microbes. Built for India’s farmers and rooftop gardeners.</p>
+            <p className="badge research-badge"><span /> {t.researchBadge}</p>
+            <h1>{t.hero[0]}{' '}<br /><em>{t.hero[1]}</em>{' '}<br />{t.hero[2]}</h1>
+            <p className="hero-description">{withEmphasis(t.heroText, 'brand', t.boxBrand)}</p>
             <div className="hero-actions">
-              <button className="button green" onClick={() => open('order')}>Pre-Book / Buy Upfront (₹249) <Icon name="arrow" size={18} /></button>
-              <button className="button gold" onClick={() => open('waitlist')}>Join 30-Day Research Waitlist</button>
+              <button className="button green" onClick={() => open('order')}>{t.preBook} <Icon name="arrow" size={18} /></button>
+              <button className="button gold" onClick={() => open('waitlist')}>{t.joinResearch}</button>
             </div>
-            <p className="waitlist-count" aria-live="polite"><Icon name="people" size={18} /><strong>{state.waitlist.length.toLocaleString('en-IN')}</strong> {state.waitlist.length === 1 ? 'Kisan or gardener' : 'Kisans & gardeners'} on this device’s waitlist</p>
+            <p className="waitlist-count" aria-live="polite"><Icon name="people" size={18} /><span>{withEmphasis(t.waitCount[Number(state.waitlist.length === 1)], 'count', number(state.waitlist.length))}</span></p>
           </div>
           <div className="showcase">
-            <div className="showcase-top"><span><Icon name="hive" size={18} /> AMRIT-HIVE</span><span>18 SEED PODS</span></div>
+            <div className="showcase-top"><span><Icon name="hive" size={18} /> {t.boxBrand}</span><span>{t.podCount}</span></div>
             <div className="flip-stage">
               <div className={`flip-box${flipped ? ' flipped' : ''}`}>
-                <div className="flip-face front" aria-hidden={flipped}><Photo image="amrit-hive-front.png" alt="Front of the Amrit-Hive comic box" eager /></div>
-                <div className="flip-face back" aria-hidden={!flipped}>{backLoaded && <Photo image="amrit-hive-back.png" alt="Back of the Amrit-Hive box showing ingredients and vision" eager />}</div>
+                <div className="flip-face front" aria-hidden={flipped}><Photo image="amrit-hive-front.png" alt={t.frontAlt} unavailable={t.imageUnavailable} eager /></div>
+                <div className="flip-face back" aria-hidden={!flipped}>{backLoaded && <Photo image="amrit-hive-back.png" alt={t.backAlt} unavailable={t.imageUnavailable} eager />}</div>
               </div>
             </div>
-            <button className="button flip-button" onPointerEnter={() => setBackLoaded(true)} onClick={() => { setBackLoaded(true); setFlipped(value => !value); }} aria-pressed={flipped}><Icon name="flip" size={19} /> {flipped ? 'Flip Box: See Front Cover' : 'Flip Box: See Ingredients & Vision'}</button>
+            <button className="button flip-button" onPointerEnter={() => setBackLoaded(true)} onClick={() => { setBackLoaded(true); setFlipped(value => !value); }} aria-pressed={flipped}><Icon name="flip" size={19} /> {flipped ? t.flipFront : t.flipBack}</button>
           </div>
         </div>
         <div className="container trust">
-          <span className="trust-label">RESEARCH<br />TARGETS</span>
-          <span><Icon name="drop" /> 40×–60× Water Retention</span>
-          <span><Icon name="leaf" /> 100% Biodegradable in 45 Days</span>
-          <span><Icon name="check" /> Zero Microplastics</span>
+          <span className="trust-label">{t.targets}</span>
+          <span><Icon name="drop" /> {t.retention}</span>
+          <span><Icon name="leaf" /> {t.biodegradable}</span>
+          <span><Icon name="check" /> {t.microplastics}</span>
         </div>
       </section>
       <section className="section science" id="science">
         <div className="container">
-          <div className="section-heading"><p className="eyebrow"><Icon name="hive" size={19} /> Inside Amrit Sponge</p><h2>Not Magic. Pure Indigenous Science.</h2><p>Combining ancient Indian Vrikshayurveda (Beejamrit) with 2026 bio-polymer hydrogel research.</p></div>
-          <div className="ingredient-grid">{ingredients.map(([icon, name, compound, detail]) => <details className="ingredient" key={name}>
-            <summary><span className="ingredient-icon"><Icon name={icon} size={25} /></span><span><strong>{name}</strong><small>{compound}</small></span><span className="expand-icon"><Icon name="plus" size={18} /></span></summary><p>{detail}</p>
+          <div className="section-heading"><p className="eyebrow"><Icon name="hive" size={19} /> {t.inside}</p><h2>{t.scienceTitle}</h2><p>{t.scienceText}</p></div>
+          <div className="ingredient-grid">{t.ingredients.map(([name, compound, detail], index) => <details className="ingredient" key={ingredientIcons[index]}>
+            <summary><span className="ingredient-icon"><Icon name={ingredientIcons[index]} size={25} /></span><span><strong>{name}</strong><small>{compound}</small></span><span className="expand-icon"><Icon name="plus" size={18} /></span></summary><p>{detail}</p>
           </details>)}</div>
-          <Calculator />
+          <FieldCalculator t={t} formats={formats} />
           <div className="research-strip">
-            <div><strong>Research foundations</strong><p>Inspired by 2026 biomass atmospheric-moisture hydrogel research and agricultural research on Beejamrit microbes, including work at ICAR and agricultural universities.</p></div>
-            <div><strong>10 g → 400–500 g</strong><p>Five dry pods weighed 10 g. The student project recorded 400–500 g after swelling.</p></div>
-            <div><strong>14 days vs. 5 days</strong><p>In the student drought trial, treated plants lasted 14 days. Untreated plants wilted by day five.</p></div>
+            <div><strong>{t.foundations}</strong><p>{t.foundationsText}</p></div>
+            <div><strong>{t.swelling}</strong><p>{t.swellingText}</p></div>
+            <div><strong>{t.drought}</strong><p>{t.droughtText}</p></div>
           </div>
-          <p className="research-note">Student project observations and research targets. Full product testing is planned.</p>
+          <p className="research-note">{t.researchNote}</p>
         </div>
       </section>
       <section className="section journey" id="journey">
         <div className="container">
-          <div className="section-heading"><p className="eyebrow"><Icon name="leaf" size={18} /> Her Journey</p><h2>From a Village Backyard to a National Innovation</h2><p>Follow Sonakhi’s experiments from gathering materials to testing the first pods.</p></div>
-          <div className="journey-grid">{journey.map((step, index) => <button className="journey-card" key={step.image} onClick={() => open('journey', step)}>
-            <div className="journey-photo"><Photo {...step} alt={step.title} /><span>Step {index + 1}</span></div>
-            <span className="journey-caption"><strong>{step.title}</strong><Icon name="diagonal" size={18} /></span>
+          <div className="section-heading"><p className="eyebrow"><Icon name="leaf" size={18} /> {t.journeyNav}</p><h2>{t.journeyTitle}</h2><p>{t.journeyText}</p></div>
+          <div className="journey-grid">{journeyPhotos.map((photo, index) => <button className="journey-card" key={photo.image} onClick={() => open('journey', index)}>
+            <div className="journey-photo"><Photo {...photo} alt={t.journey[index][0]} unavailable={t.imageUnavailable} /><span>{interpolate(t.step, { count: number(index + 1) })}</span></div>
+            <span className="journey-caption"><strong>{t.journey[index][0]}</strong><Icon name="diagonal" size={18} /></span>
           </button>)}</div>
         </div>
       </section>
       <section className="section founder" id="founder">
         <div className="container founder-card">
-          <div className="portrait-frame"><Photo image="founder-sonakhi.jpg" fallback="founder-sonakhi.jpeg" alt="Portrait of Sonakhi Malik" /></div>
-          <div><p className="eyebrow">Meet the Young Founder</p><h2>Sonakhi Malik</h2><p className="founder-role">Young Innovator & Founder, Amrit-Seed / KisanMitra.store</p><p className="founder-location"><Icon name="pin" size={17} /> Class 8 student, Odisha · Bal Vaigyanik Pradarshani 2026–27</p>
-          <p>When a dry spell hit rainfed Odisha, Sonakhi saw farmers lose newly sown moong. At the same time, fruit peels were piling up outside juice stalls. She brought her grandmother’s Beejamrit tradition together with bio-hydrogel chemistry to see if those peels could help seedlings survive.</p>
-          <blockquote>Sonakhi’s vision is to give farmers a homegrown option at a price they can afford, with commercial gels priced at ₹2,000 an acre in the project’s comparison.</blockquote></div>
+          <div className="portrait-frame"><Photo image="founder-sonakhi.jpg" fallback="founder-sonakhi.jpeg" alt={t.founderAlt} unavailable={t.imageUnavailable} /></div>
+          <div><p className="eyebrow">{t.meetFounder}</p><h2>{t.founderTitle}</h2><p className="founder-role">{t.founderRole}</p><p className="founder-location"><Icon name="pin" size={17} /> {t.founderLocation}</p>
+          <p>{t.founderStory}</p>
+          <blockquote>{t.founderVision}</blockquote></div>
         </div>
       </section>
       <section className="section creators" id="creators">
         <div className="container creator-grid">
-          <div><p className="eyebrow"><Icon name="people" size={20} /> Women Creators · Earn From Home</p><h2>Turn Kitchen Waste Into Income.</h2><p className="creator-intro">Empowering rural women and self-help groups to make and sell Amrit-Hive from home.</p>
-            <ol className="creator-steps">{creatorSteps.map(([title, description], i) => <li key={title}><span>{i + 1}</span><div><h3>{title}</h3><p>{description}</p></div></li>)}</ol>
+          <div><p className="eyebrow"><Icon name="people" size={20} /> {t.creatorEyebrow}</p><h2>{t.creatorTitle}</h2><p className="creator-intro">{t.creatorIntro}</p>
+            <ol className="creator-steps">{t.creatorSteps.map(([title, description], i) => <li key={i}><span>{number(i + 1)}</span><div><h3>{title}</h3><p>{description}</p></div></li>)}</ol>
           </div>
-          <form className="creator-form" onSubmit={event => submit(event, 'creators')}>
-            <h3>Become a Home Creator</h3>
-            <p>Register your interest in the starter guide.</p>
-            <label>Your name<input name="name" autoComplete="name" required maxLength={100} /></label>
-            <label>Village or district<input name="district" autoComplete="address-level2" required maxLength={100} /></label>
-            <label><span>Phone <small>(optional)</small></span><input name="phone" type="tel" autoComplete="tel" maxLength={24} /></label>
-            <label><span>Self-help group name <small>(optional)</small></span><input name="group" maxLength={100} /></label>
-            <button className="button green">Register Interest <Icon name="arrow" size={18} /></button>
-            {error && !modal && <p role="alert" className="form-error">{error}</p>}
-            <small>{state.creators.length} {state.creators.length === 1 ? 'signup' : 'signups'} saved on this device</small>
+          <form className="creator-form" onInvalidCapture={handleInvalid} onSubmit={event => submit(event, 'creators')}>
+            <h3>{t.creatorForm}</h3>
+            <p>{t.creatorFormText}</p>
+            <label>{t.yourName}<input name="name" autoComplete="name" required maxLength={100} /></label>
+            <label>{t.district}<input name="district" autoComplete="address-level2" required maxLength={100} /></label>
+            <label><span>{t.phone} <small>{t.optional}</small></span><input name="phone" type="tel" autoComplete="tel" maxLength={24} /></label>
+            <label><span>{t.group} <small>{t.optional}</small></span><input name="group" maxLength={100} /></label>
+            <button className="button green">{t.register} <Icon name="arrow" size={18} /></button>
+            {error && !modal && <p role="alert" className="form-error">{t[error]}</p>}
+            <small>{countText('creatorCount', state.creators.length)}</small>
           </form>
+          <BoxCalculator t={t} formats={formats} />
         </div>
       </section>
     </main>
     <footer className="footer">
       <div className="container footer-grid">
-        <div><a href="#amrit-hive" onClick={() => setMode('shop')} className="footer-brand"><Icon name="hive" size={30} /> www.kisanmitra.store</a><p>Ancient Indian Wisdom. Modern Moisture Science.</p></div>
-        <nav aria-label="Footer navigation">{nav.map(([label, id]) => <a href={`#${id}`} key={id} onClick={() => setMode('shop')}>{label}</a>)}<a href="#creators" onClick={() => setMode('creators')}>Women Creators</a></nav>
-        <div><p>Research Phase MVP · Launching Full Store in 30 Days</p><span className="footer-badge"><Icon name="pin" size={17} /> Innovated in Odisha for a Sustainable & Viksit Bharat.</span></div>
+        <div><a href="#amrit-hive" onClick={() => setMode('shop')} className="footer-brand"><Icon name="hive" size={30} /> {t.domain}</a><p>{t.tagline}</p></div>
+        <nav aria-label={t.footerNav}>{nav.map(([label, id]) => <a href={`#${id}`} key={id} onClick={() => setMode('shop')}>{t[label]}</a>)}<a href="#creators" onClick={() => setMode('creators')}>{t.creators}</a></nav>
+        <div><p>{t.footerLaunch}</p><span className="footer-badge"><Icon name="pin" size={17} /> {t.footerBadge}</span></div>
       </div>
     </footer>
-    {modal && <Modal key={modal.kind} title={titles[modal.kind]} close={() => { setModal(null); setError(''); }}>
-      {modal.kind === 'waitlist' && <form onSubmit={event => submit(event, 'waitlist')}>
-        <p>Sign up for the research waitlist on this device.</p>
-        <label>Your name<input name="name" autoComplete="name" required maxLength={100} /></label>
-        <label><span>Phone <small>(optional)</small></span><input name="phone" type="tel" autoComplete="tel" maxLength={24} /></label>
-        {error && <p role="alert" className="form-error">{error}</p>}
-        <button className="button green">Join Waitlist <Icon name="arrow" size={18} /></button>
+    {modal && <Modal key={modal.kind} title={titles[modal.kind]} closeLabel={t.close} close={() => { setModal(null); setError(''); }}>
+      {modal.kind === 'waitlist' && <form onInvalidCapture={handleInvalid} onSubmit={event => submit(event, 'waitlist')}>
+        <p>{t.waitText}</p>
+        <label>{t.yourName}<input name="name" autoComplete="name" required maxLength={100} /></label>
+        <label><span>{t.phone} <small>{t.optional}</small></span><input name="phone" type="tel" autoComplete="tel" maxLength={24} /></label>
+        {error && <p role="alert" className="form-error">{t[error]}</p>}
+        <button className="button green">{t.join} <Icon name="arrow" size={18} /></button>
       </form>}
-      {modal.kind === 'order' && <form onSubmit={event => submit(event, 'orders')}>
-        <p>Reserve on this device and choose pay on delivery after the planned research launch.</p>
-        <label>Choose your pack<select name="pack" value={productId} onChange={event => setProductId(event.target.value)}>{products.map(item => <option key={item.id} value={item.id}>{item.name} ({item.detail} · {money.format(item.price)})</option>)}</select></label>
-        <label>Full name<input name="name" autoComplete="name" required maxLength={100} /></label>
-        <label>Phone<input name="phone" type="tel" autoComplete="tel" required minLength={7} maxLength={24} /></label>
-        <div className="form-row"><label>Village or city<input name="city" autoComplete="address-level2" required maxLength={100} /></label><label>Quantity<input name="quantity" type="number" min="1" max="999" value={quantity} onInput={event => setQuantity(event.target.value)} required /></label></div>
-        <p className="order-total"><span>Pay on delivery</span><strong>{money.format(product.price * Number(quantity))}</strong></p>
-        {error && <p role="alert" className="form-error">{error}</p>}
-        <button className="button green">Reserve Pre-Order <Icon name="arrow" size={18} /></button>
+      {modal.kind === 'order' && <form onInvalidCapture={handleInvalid} onSubmit={event => submit(event, 'orders')}>
+        <p>{t.orderText}</p>
+        <label>{t.pack}<select name="pack" value={productId} onChange={event => setProductId(event.target.value)}>{products.map(item => {
+          const [name, detail] = t.productNames[item.id];
+          return <option key={item.id} value={item.id}>{name} ({detail} · {money(item.price)})</option>;
+        })}</select></label>
+        <label>{t.fullName}<input name="name" autoComplete="name" required maxLength={100} /></label>
+        <label>{t.phone}<input name="phone" type="tel" autoComplete="tel" required minLength={7} maxLength={24} /></label>
+        <div className="form-row"><label>{t.city}<input name="city" autoComplete="address-level2" required maxLength={100} /></label><label>{t.quantity}<input name="quantity" type="number" min="1" max="999" value={quantity} onInput={event => setQuantity(event.target.value)} required /></label></div>
+        <p className="order-total"><span>{t.pay}</span><strong>{money(product.price * Number(quantity))}</strong></p>
+        {error && <p role="alert" className="form-error">{t[error]}</p>}
+        <button className="button green">{t.reserve} <Icon name="arrow" size={18} /></button>
       </form>}
-      {modal.kind === 'journey' && <div className="journey-detail"><Photo {...modal.step} alt={modal.step.title} eager /><h3>What she did</h3><p>{modal.step.action}</p><h3>What she discovered</h3><p>{modal.step.finding}</p></div>}
+      {journeyStep && <div className="journey-detail"><Photo {...journeyPhotos[modal.step]} alt={journeyStep[0]} unavailable={t.imageUnavailable} eager /><h3>{t.did}</h3><p>{journeyStep[1]}</p><h3>{t.found}</h3><p>{journeyStep[2]}</p></div>}
       {modal.kind === 'confirmation' && <div className="confirmation">
         <span className="success-mark"><Icon name="check" size={32} /></span>
-        {receipt.kind === 'waitlist' && <p>Welcome, {receipt.name}! You’re one of <strong>{state.waitlist.length}</strong> on this device’s research waitlist.</p>}
-        {receipt.kind === 'creators' && <p>Thanks, {receipt.name}! Your interest in a free starter guide is saved on this device. The team plans to share guides when the creator program opens.</p>}
-        {receipt.kind === 'orders' && <><p>Pay on delivery after the planned 30-day research launch. Your reservation is saved on this device.</p><div className="token"><span>RESERVATION TOKEN</span><strong>{receipt.id}</strong><p>{receipt.quantity} × {receipt.product}</p><b>{money.format(receipt.total)} due on delivery</b></div><small>{state.orders.length} {state.orders.length === 1 ? 'reservation' : 'reservations'} saved on this device</small></>}
-        <button className="button green" onClick={() => setModal(null)}>Done <Icon name="check" size={18} /></button>
+        {receipt.kind === 'waitlist' && <p>{interpolate(t.waitConfirm, { name: receipt.name, count: number(state.waitlist.length) })}</p>}
+        {receipt.kind === 'creators' && <p>{interpolate(t.creatorConfirm, { name: receipt.name })}</p>}
+        {receipt.kind === 'orders' && <><p>{t.orderConfirm}</p><div className="token"><span>{t.token}</span><strong>{receipt.id}</strong><p>{number(receipt.quantity)} × {t.productNames[receipt.pack][0]}</p><b>{interpolate(t.due, { total: money(receipt.total) })}</b></div><small>{countText('orderCount', state.orders.length)}</small></>}
+        <button className="button green" onClick={() => setModal(null)}>{t.done} <Icon name="check" size={18} /></button>
       </div>}
     </Modal>}
   </>;
