@@ -217,6 +217,7 @@ form input, form select { width: 100%; min-width: 0; padding: 8px 9px; min-heigh
 form .button { justify-self: start; }
 .form-row { display: grid; grid-template-columns: 1fr minmax(68px, .34fr); gap: 8px; }
 .form-error { color: #9b2626; font-size: .84rem; }
+.creator-form button:disabled, .modal button:disabled { opacity: .65; cursor: wait; transform: none; }
 .order-total { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; background: #e8f1d9; border-radius: 6px; }
 .order-total strong { color: var(--forest); font-size: 1.2rem; }
 .footer { padding: 25px 0; background: var(--forest); color: #fffcf0; }

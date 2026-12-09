@@ -36,6 +36,32 @@
 .admin-busy span { width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent;
   border-radius: 50%; animation: admin-spin .7s linear infinite; }
 @keyframes admin-spin { to { transform: rotate(360deg); } }
+.admin-shell:has(.lead-panel) { width: min(100% - 32px, 1180px); }
+.lead-count-badge { display: inline-grid; place-items: center; min-width: 1.65em; min-height: 1.65em; padding-inline: 5px;
+  background: var(--forest); color: var(--cream); border-radius: 999px; font-size: .76rem; }
+.lead-panel { min-width: 0; }
+.lead-stats { margin: 0; }
+.lead-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.lead-table { width: 100%; border-collapse: collapse; font-size: .84rem; text-align: left; }
+.lead-table th, .lead-table td { padding: 9px 7px; vertical-align: top; overflow-wrap: anywhere; }
+.lead-table th { color: var(--forest); background: var(--parchment); }
+.lead-table td { border-bottom: 1px solid var(--line); }
+.lead-table select { min-height: 40px; max-width: 100%; padding: 4px; border: 1px solid #817c64;
+  border-radius: 7px; background: white; color: var(--ink); }
+.lead-table .button { min-height: 40px; padding: 5px 8px; font-size: .75rem; }
+.lead-cell-label { display: none; }
+.lead-pagination { justify-content: flex-end; }
+@media (max-width: 899px) {
+  .lead-table, .lead-table tbody { display: grid; gap: 12px; }
+  .lead-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .lead-table tbody > tr { display: grid; gap: 7px; padding: 11px; background: var(--parchment);
+    border: 1px solid var(--line); border-radius: 8px; }
+  .lead-table td { display: grid; grid-template-columns: minmax(85px, .75fr) minmax(0, 1.25fr);
+    align-items: center; gap: 8px; border: 0; padding: 0; }
+  .lead-cell-label { display: block; color: var(--forest); font-weight: 750; }
+  .lead-table .lead-actions-cell { display: block; padding-top: 4px; }
+  .lead-table .button { min-height: 44px; }
+}
 @media (min-width: 540px) {
   .admin-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-field-wide { grid-column: 1 / -1; }

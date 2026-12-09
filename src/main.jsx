@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { FieldCalculator, BoxCalculator } from './calculators';
 import { FarmersSection, ShortsSection, WomenPilot, useLiveContent } from './live-content';
 import { formatters, ingredientIcons, interpolate, journeyPhotos, languages, languageKey, nav, products, translations } from './content';
+import { checked, leadTables, supabase } from './supabase';
 import './styles.css';
 
 const paths = {
@@ -45,19 +46,16 @@ function withEmphasis(template, key, value) {
   return <>{before}<strong>{value}</strong>{after}</>;
 }
 
-function readState() {
-  const initial = { launchAt: Date.now() + 30 * day, waitlist: [], orders: [], creators: [] };
+function readLaunchAt() {
+  const launchAt = Date.now() + 30 * day;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    for (const key of ['waitlist', 'orders', 'creators']) {
-      if (Array.isArray(saved?.[key])) initial[key] = saved[key];
-    }
-    if (Number.isFinite(saved?.launchAt)) initial.launchAt = saved.launchAt;
-    localStorage.setItem(storageKey, JSON.stringify(initial));
+    if (Number.isFinite(saved?.launchAt)) return saved.launchAt;
+    localStorage.setItem(storageKey, JSON.stringify({ ...saved, launchAt }));
   } catch {
     // The page can still be explored when browser storage is unavailable.
   }
-  return initial;
+  return launchAt;
 }
 
 function Countdown({ target, t, formats }) {
@@ -82,7 +80,7 @@ function Photo({ image, fallback, alt, unavailable, eager = false }) {
   </div>;
 }
 
-function Modal({ title, children, close, closeLabel }) {
+function Modal({ title, children, close, closeLabel, busy }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -96,7 +94,7 @@ function Modal({ title, children, close, closeLabel }) {
   }, []);
   return <dialog ref={ref} className="modal" aria-labelledby="modal-title" onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <div className="modal-body">
-      <button type="button" className="icon-button modal-close" aria-label={closeLabel} onClick={close}><Icon name="close" /></button>
+      <button type="button" className="icon-button modal-close" aria-label={closeLabel} onClick={close} disabled={busy}><Icon name="close" /></button>
       <h2 id="modal-title">{title}</h2>
       {children}
     </div>
@@ -104,7 +102,8 @@ function Modal({ title, children, close, closeLabel }) {
 }
 
 function App() {
-  const [state, setState] = useState(readState);
+  const [launchAt] = useState(readLaunchAt);
+  const [waitlistCount, setWaitlistCount] = useState(undefined);
   const [language, setLanguage] = useState(readLanguage);
   const [mode, setMode] = useState('shop');
   const [flipped, setFlipped] = useState(false);
@@ -113,14 +112,17 @@ function App() {
   const [receipt, setReceipt] = useState(null);
   const [productId, setProductId] = useState(products[0].id);
   const [quantity, setQuantity] = useState('1');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(null);
+  const pending = useRef(false);
+  const countRequest = useRef(0);
   const header = useRef(null);
   const live = useLiveContent();
   const t = translations[language];
   const formats = formatters(language);
   const { number, money } = formats;
   const product = products.find(item => item.id === productId);
-  const countText = (key, count) => interpolate(t[key][Number(count === 1)], { count: number(count) });
+  const errorFor = kind => error?.kind === kind ? t[error.key] : null;
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -142,23 +144,26 @@ function App() {
   }, []);
 
   useEffect(() => {
-    function sync(event) {
-      if (event.key === storageKey) {
-        try {
-          const incoming = JSON.parse(event.newValue);
-          if (incoming) setState(incoming);
-        } catch {
-          // Ignore malformed data from another tab.
-        }
-      }
-    }
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
+    refreshWaitlist();
+    return () => { countRequest.current += 1; };
   }, []);
 
+  async function refreshWaitlist() {
+    const request = ++countRequest.current;
+    let count = null;
+    try {
+      const result = supabase && checked(await supabase.rpc('get_waitlist_count'));
+      if (result != null && Number.isSafeInteger(Number(result)) && Number(result) >= 0) count = Number(result);
+    } catch {
+      // A failed count request does not undo a successful signup.
+    }
+    if (request === countRequest.current) setWaitlistCount(count);
+  }
+
   function open(kind, step) {
+    if (pending.current) return;
     setReceipt(null);
-    setError('');
+    setError(null);
     if (kind === 'order') {
       setProductId(products[0].id);
       setQuantity('1');
@@ -166,36 +171,60 @@ function App() {
     setModal({ kind, step });
   }
 
-  function handleInvalid(event) {
+  function handleInvalid(event, kind) {
     event.preventDefault();
     if (event.currentTarget.querySelector(':invalid') === event.target) event.target.focus();
-    setError('invalidError');
+    setError({ kind, key: 'invalidError' });
   }
 
-  function submit(event, kind) {
+  async function submit(event, kind) {
     event.preventDefault();
+    if (pending.current) return;
     const form = event.currentTarget;
     const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
-    if (!values.name || (kind === 'orders' && (!values.city || !values.phone)) || (kind === 'creators' && !values.district)) {
-      setError('requiredError');
+    if (!values.name || (kind === 'orders' && (!values.village_city || !values.phone)) || (kind === 'creators' && !values.village_district)) {
+      setError({ kind, key: 'requiredError' });
       return;
     }
-    const id = `KM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-    const entry = { ...values, id, createdAt: new Date().toISOString() };
-    if (kind === 'orders') Object.assign(entry, { product: translations.en.productNames[product.id][0], quantity: Number(quantity), total: Number(quantity) * product.price });
+    const phone = values.phone || null;
+    let entry = { name: values.name, phone };
+    let reservation;
+    if (kind === 'waitlist') entry.language_pref = language;
+    if (kind === 'creators') Object.assign(entry, { village_district: values.village_district, shg_name: values.shg_name || null });
+    if (kind === 'orders') {
+      const count = Number(values.quantity);
+      const pack = products.find(item => item.id === values.pack);
+      if (!pack || !Number.isInteger(count) || count < 1 || count > 999) {
+        setError({ kind, key: 'invalidError' });
+        return;
+      }
+      const total = count * pack.price;
+      entry = { ...entry, village_city: values.village_city, product_type: pack.id, quantity: count, estimated_total: total };
+      reservation = { id: `KM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, pack: pack.id, quantity: count, total };
+    }
+    pending.current = true;
+    setSaving(kind);
+    setError(null);
     try {
-      const latest = JSON.parse(localStorage.getItem(storageKey)) || state;
-      const next = { ...latest, [kind]: [...(latest[kind] || []), entry] };
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      setState(next);
+      if (!supabase) throw Error('Supabase is unavailable');
+      checked(await supabase.from(leadTables[kind]).insert(entry));
     } catch {
-      setError('storageError');
+      setError({ kind, key: 'submissionError' });
       return;
+    } finally {
+      pending.current = false;
+      setSaving(null);
     }
-    setError('');
-    setReceipt({ ...entry, kind });
+    setReceipt({ ...reservation, name: entry.name, kind });
     if (kind === 'creators') form.reset();
     setModal({ kind: 'confirmation' });
+    if (kind === 'waitlist') refreshWaitlist();
+  }
+
+  function submitButton(kind, label) {
+    return <button className="button green" disabled={Boolean(saving)} aria-busy={saving === kind}>
+      {saving === kind ? t.submitting : label} <Icon name="arrow" size={18} />
+    </button>;
   }
 
   const journeyStep = t.journey[modal?.step];
@@ -203,7 +232,7 @@ function App() {
 
   return <>
     <a className="skip-link" href="#main">{t.skip}</a>
-    <div className="announcement"><span><strong>{t.researchPhase}</strong> · {t.launch}<span className="announcement-detail">{t.launchDetail}</span></span><Countdown target={state.launchAt} t={t} formats={formats} /></div>
+    <div className="announcement"><span><strong>{t.researchPhase}</strong> · {t.launch}<span className="announcement-detail">{t.launchDetail}</span></span><Countdown target={launchAt} t={t} formats={formats} /></div>
     <header className="header" ref={header}>
       <div className="header-inner">
         <a className="brand" href="#amrit-hive" onClick={() => setMode('shop')}>
@@ -234,7 +263,10 @@ function App() {
               <button className="button green" onClick={() => open('order')}>{t.preBook} <Icon name="arrow" size={18} /></button>
               <button className="button gold" onClick={() => open('waitlist')}>{t.joinResearch}</button>
             </div>
-            <p className="waitlist-count" aria-live="polite"><Icon name="people" size={18} /><span>{withEmphasis(t.waitCount[Number(state.waitlist.length === 1)], 'count', number(state.waitlist.length))}</span></p>
+            <p className="waitlist-count" aria-live="polite"><Icon name="people" size={18} /><span>{
+              waitlistCount === undefined ? t.waitCountLoading : waitlistCount === null ? t.waitCountUnavailable
+                : withEmphasis(t.waitCount[Number(waitlistCount === 1)], 'count', number(waitlistCount))
+            }</span></p>
           </div>
           <div className="showcase">
             <div className="showcase-top"><span><Icon name="hive" size={18} /> {t.boxBrand}</span><span>{t.podCount}</span></div>
@@ -293,16 +325,15 @@ function App() {
           <div><p className="eyebrow"><Icon name="people" size={20} /> {t.creatorEyebrow}</p><h2>{t.creatorTitle}</h2><p className="creator-intro">{t.creatorIntro}</p>
             <ol className="creator-steps">{t.creatorSteps.map(([title, description], i) => <li key={i}><span>{number(i + 1)}</span><div><h3>{title}</h3><p>{description}</p></div></li>)}</ol>
           </div>
-          <form className="creator-form" onInvalidCapture={handleInvalid} onSubmit={event => submit(event, 'creators')}>
+          <form className="creator-form" onInvalidCapture={event => handleInvalid(event, 'creators')} onSubmit={event => submit(event, 'creators')}>
             <h3>{t.creatorForm}</h3>
             <p>{t.creatorFormText}</p>
             <label>{t.yourName}<input name="name" autoComplete="name" required maxLength={100} /></label>
-            <label>{t.district}<input name="district" autoComplete="address-level2" required maxLength={100} /></label>
+            <label>{t.district}<input name="village_district" autoComplete="address-level2" required maxLength={100} /></label>
             <label><span>{t.phone} <small>{t.optional}</small></span><input name="phone" type="tel" autoComplete="tel" maxLength={24} /></label>
-            <label><span>{t.group} <small>{t.optional}</small></span><input name="group" maxLength={100} /></label>
-            <button className="button green">{t.register} <Icon name="arrow" size={18} /></button>
-            {error && !modal && <p role="alert" className="form-error">{t[error]}</p>}
-            <small>{countText('creatorCount', state.creators.length)}</small>
+            <label><span>{t.group} <small>{t.optional}</small></span><input name="shg_name" maxLength={100} /></label>
+            {submitButton('creators', t.register)}
+            {errorFor('creators') && <p role="alert" className="form-error">{errorFor('creators')}</p>}
           </form>
           <WomenPilot stats={live.stats} result={live.women} language={language} t={t} number={number} />
           <BoxCalculator t={t} formats={formats} />
@@ -316,15 +347,19 @@ function App() {
         <div><p>{t.footerLaunch}</p><span className="footer-badge"><Icon name="pin" size={17} /> {t.footerBadge}</span></div>
       </div>
     </footer>
-    {modal && <Modal key={modal.kind} title={titles[modal.kind]} closeLabel={t.close} close={() => { setModal(null); setError(''); }}>
-      {modal.kind === 'waitlist' && <form onInvalidCapture={handleInvalid} onSubmit={event => submit(event, 'waitlist')}>
+    {modal && <Modal key={modal.kind} title={titles[modal.kind]} closeLabel={t.close} busy={Boolean(saving)} close={() => {
+      if (pending.current) return;
+      setModal(null);
+      setError(null);
+    }}>
+      {modal.kind === 'waitlist' && <form onInvalidCapture={event => handleInvalid(event, 'waitlist')} onSubmit={event => submit(event, 'waitlist')}>
         <p>{t.waitText}</p>
         <label>{t.yourName}<input name="name" autoComplete="name" required maxLength={100} /></label>
         <label><span>{t.phone} <small>{t.optional}</small></span><input name="phone" type="tel" autoComplete="tel" maxLength={24} /></label>
-        {error && <p role="alert" className="form-error">{t[error]}</p>}
-        <button className="button green">{t.join} <Icon name="arrow" size={18} /></button>
+        {errorFor('waitlist') && <p role="alert" className="form-error">{errorFor('waitlist')}</p>}
+        {submitButton('waitlist', t.join)}
       </form>}
-      {modal.kind === 'order' && <form onInvalidCapture={handleInvalid} onSubmit={event => submit(event, 'orders')}>
+      {modal.kind === 'order' && <form onInvalidCapture={event => handleInvalid(event, 'orders')} onSubmit={event => submit(event, 'orders')}>
         <p>{t.orderText}</p>
         <label>{t.pack}<select name="pack" value={productId} onChange={event => setProductId(event.target.value)}>{products.map(item => {
           const [name, detail] = t.productNames[item.id];
@@ -332,17 +367,17 @@ function App() {
         })}</select></label>
         <label>{t.fullName}<input name="name" autoComplete="name" required maxLength={100} /></label>
         <label>{t.phone}<input name="phone" type="tel" autoComplete="tel" required minLength={7} maxLength={24} /></label>
-        <div className="form-row"><label>{t.city}<input name="city" autoComplete="address-level2" required maxLength={100} /></label><label>{t.quantity}<input name="quantity" type="number" min="1" max="999" value={quantity} onInput={event => setQuantity(event.target.value)} required /></label></div>
+        <div className="form-row"><label>{t.city}<input name="village_city" autoComplete="address-level2" required maxLength={100} /></label><label>{t.quantity}<input name="quantity" type="number" min="1" max="999" value={quantity} onInput={event => setQuantity(event.target.value)} required /></label></div>
         <p className="order-total"><span>{t.pay}</span><strong>{money(product.price * Number(quantity))}</strong></p>
-        {error && <p role="alert" className="form-error">{t[error]}</p>}
-        <button className="button green">{t.reserve} <Icon name="arrow" size={18} /></button>
+        {errorFor('orders') && <p role="alert" className="form-error">{errorFor('orders')}</p>}
+        {submitButton('orders', t.reserve)}
       </form>}
       {journeyStep && <div className="journey-detail"><Photo {...journeyPhotos[modal.step]} alt={journeyStep[0]} unavailable={t.imageUnavailable} eager /><h3>{t.did}</h3><p>{journeyStep[1]}</p><h3>{t.found}</h3><p>{journeyStep[2]}</p></div>}
       {modal.kind === 'confirmation' && <div className="confirmation">
         <span className="success-mark"><Icon name="check" size={32} /></span>
-        {receipt.kind === 'waitlist' && <p>{interpolate(t.waitConfirm, { name: receipt.name, count: number(state.waitlist.length) })}</p>}
+        {receipt.kind === 'waitlist' && <p>{interpolate(t.waitConfirm, { name: receipt.name })}</p>}
         {receipt.kind === 'creators' && <p>{interpolate(t.creatorConfirm, { name: receipt.name })}</p>}
-        {receipt.kind === 'orders' && <><p>{t.orderConfirm}</p><div className="token"><span>{t.token}</span><strong>{receipt.id}</strong><p>{number(receipt.quantity)} × {t.productNames[receipt.pack][0]}</p><b>{interpolate(t.due, { total: money(receipt.total) })}</b></div><small>{countText('orderCount', state.orders.length)}</small></>}
+        {receipt.kind === 'orders' && <><p>{t.orderConfirm}</p><div className="token"><span>{t.token}</span><strong>{receipt.id}</strong><p>{number(receipt.quantity)} × {t.productNames[receipt.pack][0]}</p><b>{interpolate(t.due, { total: money(receipt.total) })}</b></div></>}
         <button className="button green" onClick={() => setModal(null)}>{t.done} <Icon name="check" size={18} /></button>
       </div>}
     </Modal>}

@@ -1,6 +1,7 @@
 import React from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { checked, contentTables, orderedContent, photoPath, removePhoto, supabase, uploadPhoto, youtubeVideo } from './supabase';
+import { formatters, translations } from './content';
+import { checked, contentTables, leadTables, orderedContent, photoPath, removePhoto, supabase, uploadPhoto, youtubeVideo } from './supabase';
 import './admin.css';
 
 const sections = {
@@ -25,6 +26,25 @@ const counters = {
   trial_boxes: 'Trial boxes crafted',
   waste_recycled_kg: 'Fruit waste recycled (kg)',
 };
+
+const leadSections = {
+  orders: {
+    title: 'Pre-Book Orders',
+    fields: [['phone', 'Phone'], ['village_city', 'Village / city'], ['product_type', 'Product'],
+      ['quantity', 'Qty'], ['estimated_total', 'Total (₹)']],
+  },
+  waitlist: { title: 'Waitlist', fields: [['phone', 'Phone'], ['language_pref', 'Language']] },
+  creators: {
+    title: 'Women Creators',
+    fields: [['village_district', 'Village / district'], ['shg_name', 'SHG name'], ['phone', 'Phone']],
+  },
+};
+const statuses = ['new', 'contacted', 'confirmed'];
+const leadPageSize = 25;
+const dateInIndia = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+const leadFormats = formatters('en');
+const greeting = 'Hello! This is the KisanMitra.store team. Thank you for your interest. May we follow up with you?';
+const greetingOdia = 'ନମସ୍କାର! ଆମେ KisanMitra.store ଟିମ୍‌ରୁ କହୁଛୁ। ଆପଣଙ୍କ ଆଗ୍ରହ ପାଇଁ ଧନ୍ୟବାଦ। ଆମେ ଆପଣଙ୍କ ସହ କଥା ହୋଇପାରିବୁ କି?';
 
 const intMax = 2147483647;
 const isAdmin = session => session?.user.app_metadata?.kisanmitra_admin === true;
@@ -146,6 +166,195 @@ function EntryList({ rows, state, busy, onToggle, onDelete, onRefresh }) {
   </section>;
 }
 
+function useLeadCounts(revision) {
+  const [counts, setCounts] = useState({});
+  useEffect(() => {
+    const controller = new AbortController();
+    async function count(kind, table) {
+      let total = null;
+      try {
+        const result = await supabase.from(table).select('id', { count: 'exact', head: true }).abortSignal(controller.signal);
+        checked(result);
+        total = result.count;
+      } catch {
+        // A failed count is displayed as unavailable, never as zero.
+      }
+      if (!controller.signal.aborted) setCounts(previous => ({ ...previous, [kind]: total }));
+    }
+    for (const [kind, table] of Object.entries(leadTables)) count(kind, table);
+    return () => controller.abort();
+  }, [revision]);
+  return counts;
+}
+
+function leadQuery(kind, fields, count) {
+  const columns = ['id', ...fields.map(([field]) => field), 'status'].join(',');
+  return supabase.from(leadTables[kind]).select(columns, count ? { count: 'exact' } : {})
+    .order('created_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false });
+}
+
+function displayLeadValue(field, value) {
+  if (value == null || value === '') return '';
+  if (field === 'created_at') {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? `${dateInIndia.format(date)} IST` : '';
+  }
+  if (field === 'language_pref') return String(value).toUpperCase();
+  if (field === 'product_type' && Object.hasOwn(translations.en.productNames, value)) {
+    return translations.en.productNames[value].join(' · ');
+  }
+  return value;
+}
+
+function indiaPhone(value) {
+  if (!value) return null;
+  const digits = value.replace(/[୦-୯]/g, digit => String(digit.charCodeAt(0) - 0x0b66)).replace(/\D/g, '');
+  const match = /^(?:0091|91|0)?([1-9]\d{9})$/.exec(digits);
+  return match ? `91${match[1]}` : null;
+}
+
+function csvCell(value, field) {
+  let text = String(value ?? '');
+  // Treat phone numbers and user input that resembles a spreadsheet formula as text.
+  if (text && (field === 'phone' || /^[=+\-@＝＋－＠]/u.test(text.trimStart()) || /^[\t\r\n]/.test(text))) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+async function downloadLeads(kind, fields) {
+  const columns = [...fields, ['status', 'Status']];
+  const lines = [columns.map(([, label]) => csvCell(label)).join(',')];
+  const batchSize = 250;
+  let offset = 0;
+  let total;
+  while (true) {
+    const response = await leadQuery(kind, fields, offset === 0).range(offset, offset + batchSize - 1);
+    if (offset > 0 && response.status === 416) break;
+    const rows = checked(response);
+    if (offset === 0) total = response.count;
+    if (!rows.length) break;
+    for (const row of rows) lines.push(columns.map(([field]) => csvCell(displayLeadValue(field, row[field]), field)).join(','));
+    offset += rows.length;
+    if (total != null && offset >= total) break;
+  }
+  const file = new Blob(['\uFEFF', lines.join('\r\n'), '\r\n'], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `kisanmitra-${leadTables[kind].replaceAll('_', '-')}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function LeadActions({ row, busy, onDelete }) {
+  const phone = indiaPhone(row.phone);
+  const text = row.language_pref?.toLowerCase() === 'or' ? greetingOdia : greeting;
+  return <div className="admin-inline lead-actions">
+    {phone && <>
+      <a className="button admin-secondary" href={`tel:+${phone}`}>Call</a>
+      <a className="button admin-secondary" href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`}
+        target="_blank" rel="noopener noreferrer">WhatsApp</a>
+    </>}
+    <button className="button admin-delete" type="button" onClick={() => onDelete(row)} disabled={busy}>Delete</button>
+  </div>;
+}
+
+function LeadManager({ counts, revision, busy, refresh, act }) {
+  const [kind, setKind] = useState('orders');
+  const [page, setPage] = useState(0);
+  const [result, setResult] = useState({});
+  const fields = [['created_at', 'Date / time (IST)'], ['name', 'Name'], ...leadSections[kind].fields];
+  const current = result.kind === kind && result.page === page && result.revision === revision ? result : {};
+  const { rows, total, error } = current;
+  const loading = !rows && !error;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const start = page * leadPageSize;
+    async function load() {
+      try {
+        const response = await leadQuery(kind, fields, true).range(start, start + leadPageSize - 1).abortSignal(controller.signal);
+        // PostgREST responds with 416 if deletions emptied the last page.
+        const lastPage = Math.max(0, Math.ceil((response.count ?? 0) / leadPageSize) - 1);
+        if (controller.signal.aborted) return;
+        if (page > lastPage && (response.status === 416 || !response.error)) {
+          setPage(lastPage);
+          return;
+        }
+        setResult({ kind, page, revision, rows: checked(response), total: response.count });
+      } catch (failure) {
+        if (!controller.signal.aborted) setResult({ kind, page, revision, error: message(failure) });
+      }
+    }
+    load();
+    return () => controller.abort();
+  }, [kind, page, revision]);
+
+  function setStatus(row, status) {
+    return act(async () => {
+      checked(await supabase.from(leadTables[kind]).update({ status }).eq('id', row.id).select('id').single());
+    }, 'Status updated');
+  }
+
+  function deleteRow(row) {
+    if (!window.confirm(`Delete the submission from “${row.name}”?`)) return;
+    return act(async () => {
+      checked(await supabase.from(leadTables[kind]).delete().eq('id', row.id).select('id').single());
+    }, 'Submission deleted');
+  }
+
+  return <section className="admin-panel lead-panel">
+    <h2>Leads &amp; Orders</h2>
+    <dl className="pilot-stats lead-stats">
+      {['waitlist', 'orders', 'creators'].map(id => <div key={id}>
+        <dt>{leadSections[id].title}</dt>
+        <dd>{counts[id] === undefined ? '…' : counts[id] === null ? '—' : leadFormats.number(counts[id])}</dd>
+      </div>)}
+    </dl>
+    <div className="lead-toolbar">
+      <nav className="admin-tabs" aria-label="Lead categories">
+        {Object.entries(leadSections).map(([id, { title }]) => <button type="button" className="button admin-secondary"
+          key={id} aria-pressed={id === kind} disabled={busy} onClick={() => { setKind(id); setPage(0); }}>{title}</button>)}
+      </nav>
+      <div className="admin-inline">
+        <button type="button" className="button admin-secondary" onClick={refresh} disabled={busy || loading}>Refresh</button>
+        <button type="button" className="button green" disabled={busy || !rows?.length}
+          onClick={() => act(() => downloadLeads(kind, fields), 'CSV downloaded', false)}>Download CSV</button>
+      </div>
+    </div>
+    {loading && <Busy>Loading submissions…</Busy>}
+    {error && <p className="form-error" role="alert">{error}</p>}
+    {rows?.length === 0 && <p>No submissions yet.</p>}
+    {rows?.length > 0 && <>
+      <table className="lead-table" aria-label={leadSections[kind].title}>
+        <thead><tr>{fields.map(([field, label]) => <th scope="col" key={field}>{label}</th>)}
+          <th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody>{rows.map(row => <tr key={row.id}>
+          {fields.map(([field, label]) => <td key={field}>
+            <span className="lead-cell-label" aria-hidden="true">{label}</span>
+            <span>{field === 'estimated_total' && row[field] != null
+              ? leadFormats.money(Number(row[field])) : displayLeadValue(field, row[field]) || '—'}</span>
+          </td>)}
+          <td><span className="lead-cell-label" aria-hidden="true">Status</span>
+            <select aria-label={`Status for ${row.name}`} value={row.status || 'new'} disabled={busy}
+              onChange={event => setStatus(row, event.currentTarget.value)}>
+              {row.status && !statuses.includes(row.status) && <option value={row.status}>{row.status}</option>}
+              {statuses.map(status => <option value={status} key={status}>{status}</option>)}
+            </select>
+          </td>
+          <td className="lead-actions-cell"><LeadActions row={row} busy={busy} onDelete={deleteRow} /></td>
+        </tr>)}</tbody>
+      </table>
+      {total > leadPageSize && <div className="admin-inline lead-pagination" aria-label="Lead pages">
+        <button type="button" className="button admin-secondary" disabled={busy || page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+        <span>{page * leadPageSize + 1}–{page * leadPageSize + rows.length} of {total}</span>
+        <button type="button" className="button admin-secondary" disabled={busy || (page + 1) * leadPageSize >= total} onClick={() => setPage(page + 1)}>Next</button>
+      </div>}
+    </>}
+  </section>;
+}
+
 function Dashboard({ onBusy }) {
   const [kind, setKind] = useState('shorts');
   const [revision, setRevision] = useState(0);
@@ -156,12 +365,16 @@ function Dashboard({ onBusy }) {
   const [cleanup, setCleanup] = useState([]);
   const pending = useRef(false);
   const state = list.kind === kind ? list : { loading: true };
+  const leadCounts = useLeadCounts(revision);
+  const counts = Object.keys(leadTables).map(id => leadCounts[id]);
+  const totalLeads = counts.every(value => value != null) ? leadFormats.number(counts.reduce((a, b) => a + b, 0)) : '—';
 
   function refresh() {
     setRevision(value => value + 1);
   }
 
   useEffect(() => {
+    if (kind === 'leads') return;
     const controller = new AbortController();
     function report(result) {
       if (!controller.signal.aborted) setList({ kind, ...result });
@@ -281,6 +494,8 @@ function Dashboard({ onBusy }) {
     <nav className="admin-tabs" aria-label="Content sections">
       {Object.entries(sections).map(([id, { title }]) => <button className="button admin-secondary" type="button"
         key={id} aria-pressed={kind === id} onClick={() => setKind(id)} disabled={busy}>{title}</button>)}
+      <button className="button admin-secondary" type="button" aria-pressed={kind === 'leads'}
+        onClick={() => setKind('leads')} disabled={busy}>Leads &amp; Orders <span className="lead-count-badge">{totalLeads}</span></button>
     </nav>
     {toast && <div className={`admin-toast${toast.error ? ' admin-toast-error' : ''}`} role={toast.error ? 'alert' : 'status'}>
       <span>{toast.text}</span>
@@ -289,11 +504,13 @@ function Dashboard({ onBusy }) {
     {cleanup.length > 0 && <button className="button admin-secondary" disabled={busy} onClick={() => act(async () => {
       for (const path of cleanup) await removeOrQueue(path);
     }, 'Photos removed', false)}>Retry photo cleanup</button>}
-    {kind === 'women' && (stats
-      ? <StatsForm key={stats.updated_at} stats={stats} busy={busy} onSave={saveStats} />
-      : <button className="button admin-secondary" type="button" onClick={refresh} disabled={busy}>Reload pilot stats</button>)}
-    <EntryForm key={kind} kind={kind} busy={busy} onSave={save} />
-    <EntryList rows={state.rows} state={state} busy={busy} onToggle={toggle} onDelete={drop} onRefresh={refresh} />
+    {kind === 'leads' ? <LeadManager counts={leadCounts} revision={revision} busy={busy} refresh={refresh} act={act} /> : <>
+      {kind === 'women' && (stats
+        ? <StatsForm key={stats.updated_at} stats={stats} busy={busy} onSave={saveStats} />
+        : <button className="button admin-secondary" type="button" onClick={refresh} disabled={busy}>Reload pilot stats</button>)}
+      <EntryForm key={kind} kind={kind} busy={busy} onSave={save} />
+      <EntryList rows={state.rows} state={state} busy={busy} onToggle={toggle} onDelete={drop} onRefresh={refresh} />
+    </>}
   </>;
 }
 

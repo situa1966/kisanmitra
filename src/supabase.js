@@ -12,6 +12,12 @@ export const contentTables = {
   stats: 'women_pilot_stats',
 };
 
+export const leadTables = {
+  waitlist: 'waitlist_leads',
+  orders: 'prebook_orders',
+  creators: 'women_seller_leads',
+};
+
 export function orderedContent(kind, columns = '*') {
   return supabase.from(contentTables[kind]).select(columns)
     .order('display_order').order('created_at', { ascending: false }).order('id');
