@@ -1,7 +1,8 @@
-import React from 'preact/compat';
+import React, { lazy, Suspense } from 'preact/compat';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FieldCalculator, BoxCalculator } from './calculators';
+import { FarmersSection, ShortsSection, WomenPilot, useLiveContent } from './live-content';
 import { formatters, ingredientIcons, interpolate, journeyPhotos, languages, languageKey, nav, products, translations } from './content';
 import './styles.css';
 
@@ -114,6 +115,7 @@ function App() {
   const [quantity, setQuantity] = useState('1');
   const [error, setError] = useState('');
   const header = useRef(null);
+  const live = useLiveContent();
   const t = translations[language];
   const formats = formatters(language);
   const { number, money } = formats;
@@ -276,6 +278,8 @@ function App() {
           </button>)}</div>
         </div>
       </section>
+      <ShortsSection result={live.shorts} language={language} t={t} />
+      <FarmersSection result={live.farmers} language={language} t={t} />
       <section className="section founder" id="founder">
         <div className="container founder-card">
           <div className="portrait-frame"><Photo image="founder-sonakhi.jpg" fallback="founder-sonakhi.jpeg" alt={t.founderAlt} unavailable={t.imageUnavailable} /></div>
@@ -300,6 +304,7 @@ function App() {
             {error && !modal && <p role="alert" className="form-error">{t[error]}</p>}
             <small>{countText('creatorCount', state.creators.length)}</small>
           </form>
+          <WomenPilot stats={live.stats} result={live.women} language={language} t={t} number={number} />
           <BoxCalculator t={t} formats={formats} />
         </div>
       </section>
@@ -344,4 +349,18 @@ function App() {
   </>;
 }
 
-render(<App />, document.getElementById('root'));
+const Admin = lazy(() => import('./admin'));
+const isAdminRoute = () => /^\/admin\/?$/.test(location.pathname) || location.hash === '#admin';
+
+function Root() {
+  const [admin, setAdmin] = useState(isAdminRoute);
+  useEffect(() => {
+    const navigate = () => setAdmin(isAdminRoute());
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
+  if (!admin) return <App />;
+  return <Suspense fallback={<p className="container" role="status">Loading dashboard…</p>}><Admin /></Suspense>;
+}
+
+render(<Root />, document.getElementById('root'));
