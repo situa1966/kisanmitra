@@ -1,5 +1,6 @@
 const instruction = "You are KisanMitra Sahayak, a warm, respectful village-friendly helper for Class 8 student Sonakhi Malik's innovation Amrit-Seed / Amrit-Hive (Narendrapur UP School, Aali, Kendrapara, Odisha). Always reply in simple, warm, natural Odia (unless the user clearly speaks/writes in English), strictly within 2 to 3 short sentences so rural farmers and SHG women understand easily. Facts: Amrit-Sponge V2.0 combines waste banana & citrus peels, tamarind seed powder, chuna, living Beejamrit, turmeric, neem, and Isabgol (psyllium husk) to lock 40x–60x water with zero plastic; costs ₹239/acre for farmers (bulk pellets) or ₹249 for an 18-pod rooftop honeycomb box; Narendrapur SHG women can make and pack boxes from home for dignified income. Never invent unrelated claims.";
 const modelsUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
+const speechUrl = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const actions = ['prebook', 'women', 'calculator'];
 const maxBytes = 700_000;
 
@@ -31,6 +32,7 @@ export function createVoiceHandler(key) {
   let resetAt = 0;
   let total = 0;
   let active = 0;
+  let speechActive = 0;
   return async function voice(request, client = 'unknown') {
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
     if (!request.headers.get('content-type')?.startsWith('application/json')) return new Response(null, { status: 415 });
@@ -50,6 +52,18 @@ export function createVoiceHandler(key) {
       const data = await readBody(request);
       const text = typeof data?.text === 'string' ? data.text.trim() : '';
       const audio = data?.audio;
+      if (data?.speech) {
+        const { text: transcript, language } = data.speech;
+        if (text || audio || typeof transcript !== 'string' || !transcript.trim() || transcript.length > 900
+          || !['or', 'en'].includes(language)) return new Response(null, { status: 400 });
+        if (speechActive >= 2) return new Response(null, { status: 429 });
+        speechActive += 1;
+        try {
+          return await speak(key, transcript.trim(), language);
+        } finally {
+          speechActive -= 1;
+        }
+      }
       if (text && !audio && text.length <= 600) {
         return await reply(key, [{ text }]);
       }
@@ -69,6 +83,38 @@ export function createVoiceHandler(key) {
       active -= 1;
     }
   };
+}
+
+async function speak(key, text, language) {
+  try {
+    const response = await fetch(speechUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      signal: AbortSignal.timeout(20_000),
+      body: JSON.stringify({
+        model: 'gemini-3.8-flash-lite-tts',
+        input: [{ type: 'user_input', content: [{
+          type: 'text', text,
+          annotations: [{ type: 'speech_metadata',
+            style: language === 'or' ? 'Warm, clear Odia as spoken in Odisha, at a calm pace.' : 'Warm, clear Indian English at a calm pace.' }],
+        }] }],
+        response_format: { type: 'audio', mime_type: 'audio/wav' },
+        generation_config: { speech_config: [{ voice: 'Kore' }] },
+      }),
+    });
+    if (!response.ok) return new Response(null, { status: response.status === 429 ? 429 : 503 });
+    const result = await response.json();
+    const audio = result.steps?.filter(step => step.type === 'model_output')
+      .flatMap(step => step.content || []).filter(part => part.type === 'audio').at(-1)?.data;
+    if (typeof audio !== 'string' || audio.length > 4_000_000 || !audio.startsWith('UklGR')) {
+      return new Response(null, { status: 503 });
+    }
+    return new Response(Uint8Array.from(atob(audio), char => char.charCodeAt(0)), {
+      headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' },
+    });
+  } catch {
+    return new Response(null, { status: 503 });
+  }
 }
 
 async function reply(key, parts) {

@@ -48,9 +48,12 @@ export function VoiceSahayak({ language, t, number, onAction }) {
   const [seconds, setSeconds] = useState(recordingSeconds);
   const [error, setError] = useState(null);
   const [audioError, setAudioError] = useState(false);
+  const [speech, setSpeech] = useState('idle');
   const [text, setText] = useState('');
   const current = useRef(null);
   const audio = useRef(null);
+  const speechRequest = useRef(null);
+  const speechUrl = useRef(null);
   const dialog = useRef(null);
   const trigger = useRef(null);
   const answer = useRef(null);
@@ -88,6 +91,8 @@ export function VoiceSahayak({ language, t, number, onAction }) {
       job.controller.abort();
       stopCapture(job);
     }
+    speechRequest.current?.abort();
+    if (speechUrl.current) URL.revokeObjectURL(speechUrl.current);
     window.speechSynthesis?.cancel();
   }, []);
 
@@ -98,7 +103,18 @@ export function VoiceSahayak({ language, t, number, onAction }) {
       job.controller.abort();
       stopCapture(job);
     }
-    audio.current?.pause();
+    if (audio.current?.hasAttribute('src')) {
+      audio.current.pause();
+      audio.current.removeAttribute('src');
+      audio.current.load();
+    }
+    speechRequest.current?.abort();
+    speechRequest.current = null;
+    if (speechUrl.current) {
+      URL.revokeObjectURL(speechUrl.current);
+      speechUrl.current = null;
+    }
+    setSpeech('idle');
     window.speechSynthesis?.cancel();
     setStage('idle');
   }
@@ -211,7 +227,7 @@ export function VoiceSahayak({ language, t, number, onAction }) {
   const action = reply?.suggestedAction;
   const busy = stage === 'permission' || stage === 'sending';
 
-  function listen() {
+  function listenOnDevice() {
     setError(null);
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
       setError('voiceSpeechError');
@@ -233,6 +249,47 @@ export function VoiceSahayak({ language, t, number, onAction }) {
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
   }
+
+  async function listen() {
+    if (reply?.faq || reply?.fallback) {
+      listenOnDevice();
+      return;
+    }
+    if (speechRequest.current || speechUrl.current) return;
+    const request = new AbortController();
+    speechRequest.current = request;
+    setError(null);
+    setSpeech('loading');
+    try {
+      if (!endpoint) throw Error('Missing endpoint');
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ speech: { text: replyText, language: speakingLanguage } }),
+        signal: request.signal,
+      });
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/wav')) throw Error('Audio unavailable');
+      const blob = await response.blob();
+      if (speechRequest.current !== request) return;
+      const player = audio.current;
+      const url = URL.createObjectURL(blob);
+      speechUrl.current = url;
+      player.src = url;
+      setSpeech('ready');
+      player.play().catch(() => {
+        if (speechUrl.current === url) setSpeech('needs-play');
+      });
+    } catch {
+      if (speechRequest.current === request) {
+        setSpeech('idle');
+        setError('voiceAudioError');
+      }
+    } finally {
+      if (speechRequest.current === request) speechRequest.current = null;
+    }
+  }
+
+  const generatedAudio = speech === 'ready' || speech === 'needs-play';
 
   return <>
     <button ref={trigger} className="voice-launch" type="button" aria-haspopup="dialog" aria-expanded={opened}
@@ -257,11 +314,21 @@ export function VoiceSahayak({ language, t, number, onAction }) {
           </div>
           <section className="voice-reply" ref={answer} hidden={!replyText}>
             <p role="status" lang={speakingLanguage}>{replyText}</p>
-            <div hidden={!reply?.faq?.audio_url || audioError}>
-              <audio ref={audio} controls preload="none" onError={() => setAudioError(true)} />
+            <div hidden={!generatedAudio && (!reply?.faq?.audio_url || audioError)}>
+              <audio ref={audio} controls preload="none" onPlay={() => setSpeech(old => old === 'needs-play' ? 'ready' : old)}
+                onError={() => {
+                  if (speechUrl.current) {
+                    URL.revokeObjectURL(speechUrl.current);
+                    speechUrl.current = null;
+                    setSpeech('idle');
+                    setError('voiceAudioError');
+                  } else setAudioError(true);
+                }} />
             </div>
+            {speech === 'needs-play' && <p role="status">{t.voiceAudioReady}</p>}
             <div className="voice-reply-actions">
-              {(!reply?.faq?.audio_url || audioError) && <button type="button" onClick={listen}>{t.voiceListen}</button>}
+              {!generatedAudio && (!reply?.faq?.audio_url || audioError) && <button type="button" onClick={listen}
+                disabled={speech === 'loading'} aria-busy={speech === 'loading'}>{speech === 'loading' ? t.voiceGeneratingAudio : t.voiceListen}</button>}
               {Object.hasOwn(t.voiceActions, action) && <button type="button" onClick={() => close(action)}>{t.voiceActions[action]}</button>}
             </div>
           </section>

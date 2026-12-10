@@ -43,6 +43,9 @@ const copy = {
   voiceSpeechError: ['This browser has no voice for this reply. You can still read the answer.', 'ଏହି ଉତ୍ତର ପଢ଼ି ଶୁଣାଇବା ପାଇଁ ବ୍ରାଉଜର୍‌ରେ ସ୍ୱର ମିଳିଲା ନାହିଁ। ଉତ୍ତରଟି ଏଠାରେ ପଢ଼ିପାରିବେ।'],
   voiceFallback: ['I can’t answer right now. Try Sonakhi’s four quick answers above, or reach out to us on WhatsApp.', 'ଏବେ ଆପଣଙ୍କ ପ୍ରଶ୍ନର ଉତ୍ତର ଦେଇପାରୁନି। ଉପରେ ଥିବା ସୋନାକ୍ଷୀଙ୍କ ଚାରିଟି ପ୍ରଶ୍ନ ବଟନ୍ ଦବାନ୍ତୁ, କିମ୍ବା WhatsApp ରେ ଆମକୁ ପଚାରନ୍ତୁ।'],
   voiceListen: ['Listen', 'ଶୁଣନ୍ତୁ'],
+  voiceGeneratingAudio: ['Preparing audio…', 'ଅଡିଓ ପ୍ରସ୍ତୁତ ହେଉଛି…'],
+  voiceAudioReady: ['Audio ready. Tap Play to listen.', 'ଅଡିଓ ପ୍ରସ୍ତୁତ। ଶୁଣିବାକୁ ପ୍ଲେ ଦବାନ୍ତୁ।'],
+  voiceAudioError: ['Audio is temporarily unavailable. You can read the reply or try Listen again.', 'ଏବେ ଅଡିଓ ମିଳୁନି। ଉତ୍ତର ପଢ଼ନ୍ତୁ କିମ୍ବା ଶୁଣିବାକୁ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।'],
   voiceType: ['Type your question', 'ଆପଣଙ୍କ ପ୍ରଶ୍ନ ଲେଖନ୍ତୁ'],
   voiceSend: ['Send', 'ପଠାନ୍ତୁ'],
   voiceActions: [

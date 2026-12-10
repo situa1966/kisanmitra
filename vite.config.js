@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
           });
           const reply = await voice(request, req.socket.remoteAddress);
           res.writeHead(reply.status, Object.fromEntries(reply.headers));
-          res.end(await reply.text());
+          res.end(Buffer.from(await reply.arrayBuffer()));
         });
       },
     }],

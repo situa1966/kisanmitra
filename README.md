@@ -42,4 +42,6 @@ Put `GEMINI_API_KEY` in the ignored `.env.local`. Run `npm ci` and `npm run dev 
 
 Run [supabase_voice_faqs.sql](supabase_voice_faqs.sql) in the project's SQL Editor to seed four FAQ slots and create the public `voice-notes` bucket. Sign in to `/admin` and open **Voice FAQs (Sonakhi MP3)** to edit the answers and preview or publish recordings. The four built-in answers work before setup, with the browser's Listen option where a supported voice is installed.
 
+For Gemini answers, **Listen** generates Odia or English audio on demand through the same server endpoint. The current answer remains visible while audio loads or if it is unavailable. Replay uses the audio already downloaded for that answer. The four instant FAQs continue to use uploaded recordings or the browser's voice.
+
 For production, add `GEMINI_API_KEY` in Supabase **Edge Functions → Secrets** and deploy `kisan-voice` from the repository with `supabase functions deploy kisan-voice --remote=YOUR_PROJECT_REF`. The production frontend uses the project’s function URL by default. Set `VITE_VOICE_API_URL` only when overriding that URL, and set the function's `KISAN_VOICE_ORIGINS` secret for any additional storefront origins. The public function applies per-instance request limits and sends only the visitor’s current question to Gemini. Set the Gemini project's quota for the intended public traffic.
