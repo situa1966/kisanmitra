@@ -45,6 +45,13 @@
 .voice-composer input { width: 100%; min-width: 0; padding: 8px; font-size: 16px; color: var(--ink); border: 1px solid #817c64;
   border-radius: 7px; background: white; }
 .voice-composer button:disabled { opacity: .65; cursor: default; }
+.voice-whatsapp { display: flex; align-items: center; justify-self: stretch; gap: 9px; margin-top: 4px;
+  min-height: 44px; padding: 7px 9px; text-align: left; line-height: 1.35; color: var(--forest);
+  background: #e9f2d6; border: 1px solid #76905b; border-radius: 8px; }
+.voice-whatsapp:hover { background: #dcebbe; }
+.voice-whatsapp svg { flex: none; }
+.voice-whatsapp strong, .voice-whatsapp small { display: block; }
+.voice-whatsapp small { margin-top: 2px; }
 @media (max-width: 460px) {
   .voice-launch { gap: 7px; padding-right: 10px; }
   .voice-mark { flex-basis: 43px; height: 43px; }

@@ -9,6 +9,7 @@ import './voice.css';
 const projectUrl = import.meta.env.VITE_SUPABASE_URL;
 const endpoint = import.meta.env.VITE_VOICE_API_URL || (import.meta.env.DEV ? '/api/kisan-voice'
   : projectUrl && `${projectUrl.replace(/\/$/, '')}/functions/v1/kisan-voice`);
+const whatsAppGroup = 'https://chat.whatsapp.com/E9IDrjOM9Ts5kTBZZOJhlZ';
 
 function Mic({ size = 22 }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -350,6 +351,14 @@ export function VoiceSahayak({ language, t, number, onAction }) {
               aria-label={t.voiceType} placeholder={t.voiceType} maxLength={600} />
             <button className="button green" disabled={busy || stage === 'recording' || !text.trim()}>{t.voiceSend}</button>
           </form>
+          <a className="voice-whatsapp" href={whatsAppGroup} target="_blank" rel="noopener noreferrer">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 18 3 21l5-1.3A9 9 0 1 0 5 18Z" />
+              <path d="m8 8 1-1 2 2-1 1a7 7 0 0 0 4 4l1-1 2 2-1 1c-2 2-10-5-8-8Z" />
+            </svg>
+            <span><strong>{t.voiceWhatsApp}</strong><small>{t.voiceWhatsAppNote}</small></span>
+          </a>
         </div>
       </div>
     </dialog>}
