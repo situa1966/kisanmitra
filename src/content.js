@@ -1,7 +1,7 @@
 export const products = [{ id: 'rooftop', price: 249 }, { id: 'bulk', price: 239 }];
 
 export const nav = [['hive', 'amrit-hive'], ['scienceNav', 'science'], ['journeyNav', 'journey'], ['founderNav', 'founder']];
-export const ingredientIcons = ['peel', 'seed', 'lime', 'lemon', 'microbe', 'leaf'];
+export const ingredientIcons = ['peel', 'seed', 'lime', 'lemon', 'microbe', 'leaf', 'husk'];
 export const journeyPhotos = ['soil', 'boiling', 'mixing', 'planting'].map((subject, index) => {
   const stem = `journey-${index + 1}-${subject}`;
   return { image: `${stem}.jpg`, fallback: `${stem}.jpeg` };
@@ -87,6 +87,8 @@ const copy = {
   biodegradable: ['100% Biodegradable in 45 Days', '୪୫ ଦିନରେ ପୂରା ମାଟିରେ ମିଶିଯାଏ'],
   microplastics: ['Zero Microplastics', 'ପ୍ଲାଷ୍ଟିକ୍‌ର ଛୋଟ କଣିକା ନାହିଁ'],
   inside: ['Inside Amrit Sponge', 'ଅମୃତ ସ୍ପଞ୍ଜ ଭିତରେ କ’ଣ ଅଛି'],
+  formulaUpgrade: ['V2.0 Upgraded Formula — Now with Isabgol', 'ଭର୍ସନ୍ ୨.୦ ଉନ୍ନତ ଫର୍ମୁଲା — ଏବେ ଇସବଗୋଲ୍ ସହିତ'],
+  newFormula: ['NEW V2.0', 'ନୂଆ ୨.୦'],
   scienceTitle: ['Not Magic. Pure Indigenous Science.', 'ଯାଦୁ ନୁହେଁ, ସମ୍ପୂର୍ଣ୍ଣ ଦେଶୀୟ ବିଜ୍ଞାନ'],
   scienceText: ['Combining ancient Indian Vrikshayurveda (Beejamrit) with 2026 bio-polymer hydrogel research.', 'ପୁରୁଣା ଭାରତୀୟ ବୃକ୍ଷାୟୁର୍ବେଦର ବୀଜାମୃତ ସହ ୨୦୨୬ର ଜୈବ ହାଇଡ୍ରୋଜେଲ୍ ଗବେଷଣାର ମିଶ୍ରଣ।'],
   foundations: ['Research foundations', 'ଗବେଷଣାର ଆଧାର'],
@@ -177,6 +179,7 @@ const copy = {
       ['Lemon Juice', 'Citric acid', 'The juice helps extract pectin from waste peels so it can form the gel.'],
       ['Beejamrit', 'Azotobacter, Rhizobium & IAA auxins', 'The team is exploring how the moist gel supports beneficial microbes and the natural compounds associated with root growth.'],
       ['Turmeric & Neem', 'Curcumin & azadirachtin', 'Turmeric and neem give the pods their yellow and green colors. The team is exploring their antifungal and pest-deterrent potential.'],
+      ['Isabgol (Psyllium Husk)', 'Natural arabinoxylan cross-linker', 'Natural Arabinoxylan cross-linker: fixes runny pectin gel into a firm, moldable bio-sponge that locks 40x–60x water.', true],
     ],
     [
       ['ପାଚିଲା କଦଳୀ ଚୋପା ଓ କମଳା / ମୌସୁମୀ ଚୋପା', 'ପେକ୍ଟିନ୍ ଓ ପୋଟାସିୟମ୍ (K₂O)', 'ଫଳ ଚୋପାର ପେକ୍ଟିନ୍‌ରୁ ଜୈବ ସ୍ପଞ୍ଜ ତିଆରି ହୁଏ। ଚୋପାରେ ଗଛ ପାଇଁ ଦରକାରୀ ପୋଟାସିୟମ୍ ମଧ୍ୟ ରହିଛି।'],
@@ -185,6 +188,7 @@ const copy = {
       ['ଲେମ୍ବୁ ରସ', 'ସାଇଟ୍ରିକ୍ ଏସିଡ୍', 'ଲେମ୍ବୁ ରସ ଫିଙ୍ଗା ଚୋପାରୁ ପେକ୍ଟିନ୍ ବାହାର କରିବାରେ ସାହାଯ୍ୟ କରେ। ସେଥିରୁ ଜେଲ୍ ତିଆରି ହୁଏ।'],
       ['ବୀଜାମୃତ', 'ଆଜୋଟୋବ୍ୟାକ୍ଟର୍, ରାଇଜୋବିୟମ୍ ଓ ଆଇଏଏ ଅକ୍ସିନ୍', 'ଓଦା ଜେଲ୍ ଉପକାରୀ ଅଣୁଜୀବ ଓ ଚେର ବଢ଼ିବାରେ କାମରେ ଆସୁଥିବା ପ୍ରାକୃତିକ ଉପାଦାନକୁ କିପରି ସାହାଯ୍ୟ କରେ, ତାହା ଦଳ ଦେଖୁଛି।'],
       ['ହଳଦୀ ଗୁଣ୍ଡ ଓ ନିମ୍ବ ପତ୍ର ରସ / ଗୁଣ୍ଡ', 'କର୍କ୍ୟୁମିନ୍ ଓ ଆଜାଡିରାକ୍ଟିନ୍', 'ହଳଦୀ ଓ ନିମ୍ବ ପଡ୍‌କୁ ହଳଦିଆ ଓ ସବୁଜ ରଙ୍ଗ ଦିଏ। ଏଗୁଡ଼ିକ ଫିମ୍ପି ଓ ପୋକକୁ ଦୂରେଇ ପାରିବ କି ନାହିଁ, ଦଳ ପରୀକ୍ଷା କରୁଛି।'],
+      ['ଇସବଗୋଲ୍ ଭୁସି (Isabgol)', 'ଆରବିନୋକ୍ସାଇଲାନ୍ ପ୍ରାକୃତିକ ପଲିମର୍', 'ଆରବିନୋକ୍ସାଇଲାନ୍ ପ୍ରାକୃତିକ ପଲିମର୍: ପତଳା ଜେଲ୍‌କୁ ଟାଣ ଓ ମଜଭୁତ ମହୁଫେଣା ସ୍ପଞ୍ଜ କରେ ଏବଂ ୪୦-୬୦ ଗୁଣ ପାଣି ଧରି ରଖେ।', true],
     ],
   ],
   journey: [
@@ -204,28 +208,28 @@ const copy = {
   creatorSteps: [
     [
       ['Free Training & Expertise', 'Learn with step-by-step guides in Odia and Hindi, honeycomb molds, and quality checklists.'],
-      ['Make From Home', 'Collect local fruit peels and craft the pods at home or with your self-help group. The project estimates ₹25 to make one 18-pod box.'],
+      ['Make From Home', 'Collect local fruit peels and craft the pods at home or with your self-help group. Use the V2.0 calculator below to estimate your costs and earnings.'],
       ['Sell Through KisanMitra.store', 'The planned marketplace connects home creators with rooftop gardeners across India and farmers nearby.'],
     ],
     [
       ['ମାଗଣାରେ କାମ ଶିଖନ୍ତୁ', 'ଓଡ଼ିଆ ଓ ହିନ୍ଦୀରେ ପଦକ୍ଷେପ ଅନୁସାରେ ଶିଖନ୍ତୁ। ମହୁଫେଣା ଛାଞ୍ଚ ଓ ତିଆରି ଜିନିଷ ଯାଞ୍ଚ କରିବାର ତାଲିକା ମିଳିବ।'],
-      ['ଘରେ ତିଆରି କରନ୍ତୁ', 'ପାଖରୁ ଫଳ ଚୋପା ଆଣି ଘରେ କିମ୍ବା ନିଜ ସ୍ୱୟଂ ସହାୟକ ଗୋଷ୍ଠୀ ସହ ପଡ୍ ତିଆରି କରନ୍ତୁ। ପ୍ରକଳ୍ପ ହିସାବରେ ୧୮ଟି ପଡ୍‌ର ଗୋଟିଏ ବାକ୍ସ ପାଇଁ ₹୨୫ ଖର୍ଚ୍ଚ ହେବ।'],
+      ['ଘରେ ତିଆରି କରନ୍ତୁ', 'ପାଖରୁ ଫଳ ଚୋପା ଆଣି ଘରେ କିମ୍ବା ନିଜ ସ୍ୱୟଂ ସହାୟକ ଗୋଷ୍ଠୀ ସହ ପଡ୍ ତିଆରି କରନ୍ତୁ। ଆନୁମାନିକ ଖର୍ଚ୍ଚ ଓ ରୋଜଗାର ଜାଣିବା ପାଇଁ ତଳେ ଥିବା ଭର୍ସନ୍ ୨.୦ କ୍ୟାଲକୁଲେଟର ବ୍ୟବହାର କରନ୍ତୁ।'],
       ['KisanMitra.store ଜରିଆରେ ବିକନ୍ତୁ', 'ଏହି ବଜାର ଖୋଲିଲେ ଘରେ ପଡ୍ ତିଆରି କରୁଥିବା ମହିଳାମାନେ ପାଖ ଚାଷୀ ଓ ସାରା ଭାରତର ଛାତ ବଗିଚା କରୁଥିବା ଲୋକଙ୍କ ପାଖରେ ପହଞ୍ଚିପାରିବେ।'],
     ],
   ],
   fieldTitle: ['Kisan Field Material & Ratio Calculator', 'କୃଷକ କ୍ଷେତ ସାମଗ୍ରୀ ଓ ଅନୁପାତ କ୍ୟାଲକୁଲେଟର'],
   fieldRatioTitle: ['Standard Mixing Ratio', 'ମିଶ୍ରଣର ମାନକ ଅନୁପାତ'],
   fieldRatio: [
-    'Golden Field Ratio: 2 parts Banana Peel : 1 part Citrus Peel | 400g Tamarind Powder + 150g Chuna + 3L Beejamrit + 100g Turmeric + 250g Neem per 10 kg Peels (Coats 10 kg Seeds at 5:1 Seed-to-Dry-Gel Ratio)',
-    'ସଠିକ୍ ମିଶ୍ରଣ ଅନୁପାତ: ୨ ଭାଗ କଦଳୀ ଚୋପା : ୧ ଭାଗ କମଳା ଚୋପା | ପ୍ରତି ୧୦ କେ.ଜି. ଚୋପାରେ ୪୦୦ ଗ୍ରାମ୍ ତେନ୍ତୁଳି ଗୁଣ୍ଡ + ୧୫୦ ଗ୍ରାମ୍ ଚୂନ + ୩ ଲିଟର ବୀଜାମୃତ + ୧୦୦ ଗ୍ରାମ୍ ହଳଦୀ + ୨୫୦ ଗ୍ରାମ୍ ନିମ୍ବ (୧୦ କେ.ଜି. ମଞ୍ଜି ପାଇଁ ୫:୧ ଅନୁପାତ)',
+    'V2.0 Field Ratio: 2 parts Banana Peel : 1 part Citrus Peel | 400 g Tamarind Powder + 150 g Chuna + 3 L Beejamrit + 100 g Turmeric + 250 g Neem + 100 g Isabgol per 10 kg Peels (Coats 10 kg Seeds at 5:1 Seed-to-Dry-Gel Ratio)',
+    'ଭର୍ସନ୍ ୨.୦ ମିଶ୍ରଣ ଅନୁପାତ: ୨ ଭାଗ କଦଳୀ ଚୋପା : ୧ ଭାଗ କମଳା ଚୋପା | ପ୍ରତି ୧୦ କି.ଗ୍ରା ଚୋପାରେ ୪୦୦ ଗ୍ରାମ୍ ତେନ୍ତୁଳି ଗୁଣ୍ଡ + ୧୫୦ ଗ୍ରାମ୍ ଚୂନ + ୩ ଲିଟର ବୀଜାମୃତ + ୧୦୦ ଗ୍ରାମ୍ ହଳଦୀ + ୨୫୦ ଗ୍ରାମ୍ ନିମ୍ବ + ୧୦୦ ଗ୍ରାମ୍ ଇସବଗୋଲ୍ (୧୦ କି.ଗ୍ରା ମଞ୍ଜି ପାଇଁ ୫:୧ ଅନୁପାତ)',
   ],
   fieldRatioNote: ['The field estimates use 6.5 kg banana peels and 3.5 kg citrus peels per acre as a practical approximation of the 2:1 ratio.', '୨:୧ ଅନୁପାତର ପାଖାପାଖି ହିସାବ ଭାବେ ଏକର ପିଛା ୬.୫ କେ.ଜି. କଦଳୀ ଚୋପା ଓ ୩.୫ କେ.ଜି. କମଳା ଚୋପା ଧରାଯାଇଛି।'],
   fieldInput: ['Land area in acres', 'ଜମିର ଆୟତନ (ଏକରରେ)'],
   boxTitle: ['Amrit-Hive 18-Pod Box Material & Profit Calculator', 'ଅମୃତ-ହାଇଭ୍ (୧୮-ପଡ୍ ବକ୍ସ) ସାମଗ୍ରୀ ଓ ଲାଭ କ୍ୟାଲକୁଲେଟର'],
   boxRatioTitle: ['Box Mixing Ratio', 'ବାକ୍ସ ପାଇଁ ମିଶ୍ରଣ ଅନୁପାତ'],
   boxRatio: [
-    '1 Box = 18 Honeycomb Pods (6 Turmeric Yellow + 6 Neem Green + 6 Terracotta Orange) | Ratio: 2:1 Banana-to-Citrus Peels + 10% Tamarind Powder + 50 mL Beejamrit + 30 mL Clear Limewater',
-    '୧ ବକ୍ସ = ୧୮ଟି ମହୁଫେଣା ପଡ୍ (୬ ହଳଦୀ + ୬ ନିମ୍ବ + ୬ ଗେରୁଆ) | ଅନୁପାତ: ୨:୧ କଦଳୀ-କମଳା ଚୋପା + ୧୦% ତେନ୍ତୁଳି ଗୁଣ୍ଡ + ୫୦ ମି.ଲି. ବୀଜାମୃତ + ୩୦ ମି.ଲି. ସ୍ୱଚ୍ଛ ଚୂନ ପାଣି',
+    '1 V2.0 Box = 18 Honeycomb Pods (6 Turmeric Yellow + 6 Neem Green + 6 Terracotta Orange) | Ratio: 2:1 Banana-to-Citrus Peels + 10% Tamarind Powder + 50 mL Beejamrit + 30 mL Clear Limewater + 15 g Isabgol',
+    'ଭର୍ସନ୍ ୨.୦ର ୧ ବକ୍ସ = ୧୮ଟି ମହୁଫେଣା ପଡ୍ (୬ ହଳଦୀ + ୬ ନିମ୍ବ + ୬ ଗେରୁଆ) | ଅନୁପାତ: ୨:୧ କଦଳୀ-କମଳା ଚୋପା + ୧୦% ତେନ୍ତୁଳି ଗୁଣ୍ଡ + ୫୦ ମି.ଲି. ବୀଜାମୃତ + ୩୦ ମି.ଲି. ସ୍ୱଚ୍ଛ ଚୂନ ପାଣି + ୧୫ ଗ୍ରାମ୍ ଇସବଗୋଲ୍',
   ],
   boxInput: ['Number of 18-pod boxes', '୧୮-ପଡ୍ ବାକ୍ସ ସଂଖ୍ୟା'],
   slider: ['{label} slider', '{label} ବାଛିବା ସ୍ଲାଇଡର୍'],
@@ -235,7 +239,7 @@ const copy = {
   boxes: ['Boxes', 'ବକ୍ସ'],
   units: [
     { g: 'g', kg: 'kg', ml: 'mL', l: 'L', sheet: 'sheet', sheets: 'sheets', seeds: 'seeds' },
-    { g: 'ଗ୍ରାମ୍', kg: 'କେ.ଜି.', ml: 'ମି.ଲି.', l: 'ଲିଟର', sheet: 'ଟି ଫର୍ଦ୍ଦ', sheets: 'ଟି ଫର୍ଦ୍ଦ', seeds: 'ଟି ବିହନ' },
+    { g: 'ଗ୍ରାମ୍', kg: 'କି.ଗ୍ରା', ml: 'ମି.ଲି.', l: 'ଲିଟର', sheet: 'ଟି ଫର୍ଦ୍ଦ', sheets: 'ଟି ଫର୍ଦ୍ଦ', seeds: 'ଟି ବିହନ' },
   ],
   cropSeeds: ['Crop Seeds', 'ମୁଗ ବିହନ'],
   banana: ['Ripe Banana Peels', 'ପାଚିଲା କଦଳୀ ଚୋପା'],
@@ -250,6 +254,10 @@ const copy = {
   turmeric: ['Turmeric Powder', 'ହଳଦୀ ଗୁଣ୍ଡ'],
   neem: ['Neem Leaf Powder / Juice', 'ନିମ୍ବ ପତ୍ର ରସ / ଗୁଣ୍ଡ'],
   neemJuice: ['Neem Leaf Juice', 'ନିମ୍ବ ପତ୍ର ରସ'],
+  isabgolField: ['Isabgol (Psyllium Husk) — Gel Hardener', 'ଇସବଗୋଲ୍ ଭୁସି — ଜେଲ୍ ମଜଭୁତକାରୀ'],
+  isabgolBox: ['Isabgol (Psyllium Husk) — Firm Pod Binder', 'ଇସବଗୋଲ୍ ଭୁସି — ପଡ୍ ମଜଭୁତକାରୀ'],
+  isabgolFieldNote: ['Stir in last after cooling the fruit-peel paste to create a firm, non-watery sponge.', 'ଫଳ ଚୋପା ପେଷ୍ଟ ଥଣ୍ଡା ହେବା ପରେ ଶେଷରେ ମିଶାନ୍ତୁ, ଏହା ସ୍ପଞ୍ଜକୁ ଟାଣ ରଖେ।'],
+  isabgolBoxTip: ['V2.0 Quality Tip: Adding 15 g of Isabgol per box stops pods from cracking or staying soggy during drying.', 'ଭର୍ସନ୍ ୨.୦ ଟିପ୍ସ: ପ୍ରତି ବକ୍ସରେ ୧୫ ଗ୍ରାମ୍ ଇସବଗୋଲ୍ ମିଶାଇଲେ ପଡ୍ ଶୁଖିବା ବେଳେ ଫାଟେ ନାହିଁ କିମ୍ବା ନରମ ରହେ ନାହିଁ।'],
   gerua: ['Gerua Clay', 'ଗେରୁଆ ମାଟି'],
   cardboard: ['Recycled Cardboard', 'ପୁରୁଣା କାର୍ଡବୋର୍ଡ'],
   seeds: ['Seeds', 'ବିହନ'],
@@ -264,13 +272,24 @@ const copy = {
   cells: ['{count} cells', '{count}ଟି ଘର'],
   seedsPerPod: ['{count} per pod', 'ପଡ୍ ପିଛା {count}ଟି'],
   fieldCost: ['Total Amrit-Sponge Cost', 'ଅମୃତ ସ୍ପଞ୍ଜର ମୋଟ ଖର୍ଚ୍ଚ'],
+  fieldCostBreakdown: ['V2.0 exhibition cost breakdown', 'ଭର୍ସନ୍ ୨.୦ ପ୍ରଦର୍ଶନୀ ଖର୍ଚ୍ଚ ହିସାବ'],
+  fieldCostNote: ['Zero-cost inputs assume locally collected materials. Other paid materials are grouped in the exhibition estimate.', 'ସ୍ଥାନୀୟ ଭାବେ ମିଳୁଥିବା ସାମଗ୍ରୀ ପାଇଁ ଶୂନ୍ୟ ଖର୍ଚ୍ଚ ଧରାଯାଇଛି। ଅନ୍ୟ କିଣା ସାମଗ୍ରୀର ଖର୍ଚ୍ଚ ପ୍ରଦର୍ଶନୀ ହିସାବରେ ଏକାଠି ଦିଆଯାଇଛି।'],
+  fieldPeels: ['Banana & Citrus Peels', 'କଦଳୀ ଓ କମଳା ଚୋପା'],
+  fieldSoil: ['Banyan Soil', 'ବରଗଛ ମୂଳ ମାଟି'],
+  fieldCow: ['Cow Dung / Urine', 'ଗୋବର / ଗୋମୂତ୍ର'],
+  fieldNeem: ['Neem Leaves', 'ନିମ୍ବ ପତ୍ର'],
+  fieldOtherCosts: ['Other paid sponge materials', 'ସ୍ପଞ୍ଜ ପାଇଁ ଅନ୍ୟ କିଣା ସାମଗ୍ରୀ'],
+  isabgolCost: ['Isabgol (Psyllium Husk)', 'ଇସବଗୋଲ୍ ଭୁସି (Isabgol)'],
   gelCost: ['Commercial Synthetic Gel Cost', 'ବଜାରର କୃତ୍ରିମ ଜେଲ୍ ଖର୍ଚ୍ଚ'],
   savings: ['Farmer’s Total Savings', 'ଚାଷୀଙ୍କ ମୋଟ ସଞ୍ଚୟ'],
+  savingsNote: ['About {percent}% less than commercial gel', 'ବଜାର ଜେଲ୍‌ଠାରୁ ପ୍ରାୟ {percent}% କମ୍'],
   waste: ['Fruit Waste Recycled', 'କାମରେ ଲାଗିଥିବା ଫଳ ଚୋପା'],
-  makingCost: ['Estimated Making Cost', 'ତିଆରି ପାଇଁ ଆନୁମାନିକ ଖର୍ଚ୍ଚ'],
-  retail: ['Retail Box Value (₹249 per box)', 'ବିକ୍ରି ମୂଲ୍ୟ (ବାକ୍ସ ପିଛା ₹୨୪୯)'],
-  earnings: ['Estimated Net Earnings for Women Creators', 'ମହିଳା ଉଦ୍ୟୋଗୀଙ୍କ ଆନୁମାନିକ ନିଟ୍ ରୋଜଗାର'],
-  earningsNote: ['₹160 per box after packaging and logistics', 'ପ୍ୟାକିଂ ଓ ପରିବହନ ଖର୍ଚ୍ଚ ପରେ ବାକ୍ସ ପିଛା ₹୧୬୦'],
+  makingCost: ['Estimated Total Material Cost', 'ସାମଗ୍ରୀର ଆନୁମାନିକ ମୋଟ ଖର୍ଚ୍ଚ'],
+  boxCostsNote: ['{base} other materials + {isabgol} Isabgol', 'ଅନ୍ୟ ସାମଗ୍ରୀ {base} + ଇସବଗୋଲ୍ {isabgol}'],
+  retail: ['Retail Box Value ({price} per box)', 'ବିକ୍ରି ମୂଲ୍ୟ (ବାକ୍ସ ପିଛା {price})'],
+  packaging: ['Estimated Packaging & Logistics', 'ଆନୁମାନିକ ପ୍ୟାକିଂ ଓ ପରିବହନ ଖର୍ଚ୍ଚ'],
+  earnings: ['Estimated Net Profit', 'ଆନୁମାନିକ ନିଟ୍ ଲାଭ'],
+  earningsNote: ['{profit} per box after materials, packaging and logistics', 'ସାମଗ୍ରୀ, ପ୍ୟାକିଂ ଓ ପରିବହନ ଖର୍ଚ୍ଚ ପରେ ବାକ୍ସ ପିଛା {profit}'],
 };
 
 export const translations = Object.fromEntries(['en', 'or'].map((language, index) => [
@@ -288,6 +307,7 @@ export function interpolate(template, values) {
 export function formatters(language) {
   const locale = 'en-IN';
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+  const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 3 });
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
   const padded = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
   // Some browsers omit the Odia locale. Translate the digits after Indian grouping.
@@ -295,5 +315,5 @@ export function formatters(language) {
     const formatted = formatter.format(value);
     return language === 'or' ? formatted.replace(/[0-9]/g, digit => '୦୧୨୩୪୫୬୭୮୯'[digit]) : formatted;
   };
-  return { number: localize(number), money: localize(money), padded: localize(padded) };
+  return { number: localize(number), decimal: localize(decimal), money: localize(money), padded: localize(padded) };
 }

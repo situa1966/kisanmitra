@@ -112,12 +112,22 @@ h2 { font-size: clamp(2rem, 5vw, 3.8rem); }
 .ingredient p { padding: 0 12px 13px; color: var(--muted); font-size: .91rem; }
 .expand-icon { display: flex; color: var(--green); transition: transform .18s; }
 .ingredient[open] .expand-icon { transform: rotate(45deg); }
+.formula-upgrade, .formula-new { background: #fff0b5; color: #40330d; border: 1px solid #9e792a; border-radius: 100px; text-transform: none; }
+.formula-upgrade { margin-top: 9px; padding: 5px 9px; font-size: .75rem; }
+.formula-new { margin-top: 4px; padding: 2px 6px; }
 h3 { font-size: clamp(1.25rem, 2.3vw, 1.8rem); }
 .calculator { margin-top: 30px; border: 2px solid var(--ink); border-radius: 12px; background: #f0f4e3; box-shadow: 4px 4px var(--ink); padding: clamp(14px, 3vw, 31px); display: grid; gap: 18px; }
 .box-calculator { grid-column: 1 / -1; margin-top: 0; background: #fff3c9; }
 .ratio-card { display: grid; gap: 5px; padding: 12px; background: var(--cream); border: 1px solid #a79e88; border-left: 5px solid var(--gold); border-radius: 8px; }
 .ratio-card p { font-size: .87rem; }
 .ratio-card small { color: var(--muted); line-height: 1.55; }
+.formula-costs, .formula-tip { background: var(--cream); border: 1px solid #a79e88; border-radius: 8px; padding: 10px 12px; color: var(--forest); }
+.formula-costs summary { cursor: pointer; font-size: .9rem; font-weight: 750; }
+.formula-costs p { margin-top: 6px; font-size: .8rem; color: var(--muted); }
+.formula-costs dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 6px 14px; margin: 9px 0 0; }
+.formula-costs dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .83rem; }
+.calculator .formula-costs dd { font-size: .9rem; }
+.formula-tip { border-left: 5px solid var(--gold); font-size: .87rem; font-weight: 650; }
 .calculator-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; }
 .calculator-controls label { font-weight: 750; }
 .calculator-number { width: 6rem; min-height: 42px; border: 1px solid var(--forest); border-radius: 7px; background: var(--cream); color: var(--ink); padding: 6px 8px; }
@@ -258,7 +268,6 @@ form .button { justify-self: start; }
   .research-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .material-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
   .calculator-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .box-calculator .calculator-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 850px) {
   .header-inner { width: min(100% - 58px, 1290px); grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 13px; padding-block: 11px; }

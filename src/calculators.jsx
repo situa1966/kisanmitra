@@ -1,6 +1,23 @@
 import React from 'preact/compat';
 import { useState } from 'preact/hooks';
-import { interpolate } from './content';
+import { interpolate, products } from './content';
+
+const fieldIsabgolGrams = 100;
+const boxIsabgolGrams = 15;
+const isabgolCostPerGram = 0.8; // Exhibition estimate of ₹80 per 100 g.
+const fieldCosts = [
+  ['fieldPeels', 0], ['fieldSoil', 0], ['fieldCow', 0], ['fieldNeem', 0],
+  ['fieldOtherCosts', 159], ['isabgolCost', fieldIsabgolGrams * isabgolCostPerGram],
+];
+const fieldCost = fieldCosts.reduce((sum, [, cost]) => sum + cost, 0);
+const commercialGel = 2000;
+const fieldSavings = commercialGel - fieldCost;
+const boxBaseMaterials = 25;
+const boxIsabgolCost = boxIsabgolGrams * isabgolCostPerGram;
+const boxMaterialsCost = boxBaseMaterials + boxIsabgolCost;
+const boxPrice = products.find(product => product.id === 'rooftop').price;
+const boxPackaging = 64; // Overhead implied by the previous ₹249 sale, ₹25 making cost and ₹160 earnings.
+const boxProfit = boxPrice - boxMaterialsCost - boxPackaging;
 
 const field = {
   id: 'field',
@@ -19,8 +36,9 @@ const field = {
     ['freshBeejamrit', 3000, 'ml', 'below40'],
     ['turmeric', 100, 'g'],
     ['neem', 250, 'g', 'orJuice', { volume: [500, 'ml'] }],
+    ['isabgolField', fieldIsabgolGrams, 'g', 'isabgolFieldNote'],
   ],
-  totals: [['fieldCost', 239], ['gelCost', 2000], ['savings', 1761], ['waste', 10000, 'g']],
+  totals: [['fieldCost', fieldCost], ['gelCost', commercialGel], ['savings', fieldSavings], ['waste', 10000, 'g']],
   highlight: 'savings',
 };
 
@@ -43,29 +61,31 @@ const box = {
     ['gerua', 5, 'g', 'orangePods', { count: 6 }],
     ['cardboard', 1, 'sheet', 'cells', { count: 18 }],
     ['seeds', 36, 'seeds', 'seedsPerPod', { count: 2 }],
+    ['isabgolBox', boxIsabgolGrams, 'g'],
   ],
-  totals: [['makingCost', 25], ['retail', 249], ['earnings', 160]],
+  totals: [['makingCost', boxMaterialsCost], ['packaging', boxPackaging], ['retail', boxPrice], ['earnings', boxProfit]],
   highlight: 'earnings',
 };
 
 const largerUnits = { g: 'kg', ml: 'l' };
 
-function formatMaterial(value, unit, units, number) {
+function formatMaterial(value, unit, units, number, formatKg = number) {
   if (largerUnits[unit] && value >= 1000) {
-    return `${number(value / 1000)} ${units[largerUnits[unit]]}`;
+    const format = unit === 'g' ? formatKg : number;
+    return `${format(value / 1000)} ${units[largerUnits[unit]]}`;
   }
   return `${number(value)} ${units[unit === 'sheet' && value !== 1 ? 'sheets' : unit]}`;
 }
 
 function MaterialCalculator({ config, t, formats }) {
   const { id, min, max, step, presets, unit, materials, totals, highlight } = config;
-  const { number, money } = formats;
+  const { number, decimal, money } = formats;
   const [amount, setAmount] = useState(1);
   const [draft, setDraft] = useState(null);
   const fieldCalculator = id === 'field';
   const label = fieldCalculator ? t.fieldInput : t.boxInput;
   const labelAmount = value => `${number(value)} ${t[unit[value <= 1 ? 0 : 1]]}`;
-  const material = (value, measure) => formatMaterial(value * amount, measure, t.units, number);
+  const material = (value, measure, formatKg) => formatMaterial(value * amount, measure, t.units, number, formatKg);
 
   function select(value) {
     setAmount(value);
@@ -122,15 +142,28 @@ function MaterialCalculator({ config, t, formats }) {
     <dl className="material-grid">
       {materials.map(([key, value, measure, note, details]) => <div key={key}>
         <dt>{t[key]}</dt>
-        <dd>{material(value, measure)}</dd>
-        {note && <dd className={details ? 'material-note' : 'material-badge'}>{materialNote(note, details)}</dd>}
+        <dd>{material(value, measure, key.startsWith('isabgol') ? decimal : undefined)}</dd>
+        {note && <dd className={note === 'below40' ? 'material-badge' : 'material-note'}>{materialNote(note, details)}</dd>}
       </div>)}
     </dl>
+    {fieldCalculator ? <details className="formula-costs">
+      <summary>{t.fieldCostBreakdown}</summary>
+      <p>{t.fieldCostNote}</p>
+      <dl>
+        {fieldCosts.map(([key, cost]) => <div key={key}><dt>{t[key]}</dt><dd>{money(cost * amount)}</dd></div>)}
+      </dl>
+    </details> : <p className="formula-tip">{t.isabgolBoxTip}</p>}
     <dl className="calculator-totals" aria-live="polite">
       {totals.map(([key, value, measure]) => <div key={key} className={key === highlight ? 'highlight' : undefined}>
-        <dt>{t[key]}</dt>
+        <dt>{key === 'retail' ? interpolate(t.retail, { price: money(boxPrice) }) : t[key]}</dt>
         <dd>{measure ? material(value, measure) : money(value * amount)}</dd>
-        {key === 'earnings' && <dd className="material-note">{t.earningsNote}</dd>}
+        {key === 'savings' && <dd className="material-note">{interpolate(t.savingsNote, {
+          percent: number(Math.round(fieldSavings / commercialGel * 100)),
+        })}</dd>}
+        {key === 'makingCost' && <dd className="material-note">{interpolate(t.boxCostsNote, {
+          base: money(boxBaseMaterials * amount), isabgol: money(boxIsabgolCost * amount),
+        })}</dd>}
+        {key === 'earnings' && <dd className="material-note">{interpolate(t.earningsNote, { profit: money(boxProfit) })}</dd>}
       </div>)}
     </dl>
   </section>;

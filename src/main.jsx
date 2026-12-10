@@ -20,6 +20,7 @@ const paths = {
   close: 'm6 6 12 12M6 18 18 6',
   peel: 'M3 16c6 3 13 0 15-10l3 1c-1 12-12 17-18 12zm15-10 1-3',
   seed: 'M20 5c-8-2-15 2-15 9a5 5 0 0 0 5 5c7 0 11-6 10-14ZM5 20l9-9',
+  husk: 'M12 21V5m0 12c-4 0-6-2-7-5 4-1 7 1 7 5Zm0-4c4 0 6-2 7-5-4-1-7 1-7 5Zm0-5C9 6 9 3 12 2c3 1 3 4 0 6Z',
   lime: 'm12 3 8 5v9l-8 4-8-4V8Zm-8 5 8 5 8-5m-8 5v8',
   lemon: 'M19 4c3 1 2 8-2 12s-11 5-12 2c-3-1-2-8 2-12s11-5 12-2Z',
   microbe: 'M7 17a5 5 0 0 1 0-7l4-4a5 5 0 0 1 7 7l-4 4a5 5 0 0 1-7 0Zm0 0-3 3m2-9-3-2m9-4-1-3m7 5 3-3m-3 10 3 1m-9 4 1 3M10 12h.01M14 9h.01',
@@ -300,9 +301,13 @@ function App() {
       </section>
       <section className="section science" id="science">
         <div className="container">
-          <div className="section-heading"><p className="eyebrow"><Icon name="hive" size={19} /> {t.inside}</p><h2>{t.scienceTitle}</h2><p>{t.scienceText}</p></div>
-          <div className="ingredient-grid">{t.ingredients.map(([name, compound, detail], index) => <details className="ingredient" key={ingredientIcons[index]}>
-            <summary><span className="ingredient-icon"><Icon name={ingredientIcons[index]} size={25} /></span><span><strong>{name}</strong><small>{compound}</small></span><span className="expand-icon"><Icon name="plus" size={18} /></span></summary><p>{detail}</p>
+          <div className="section-heading"><p className="eyebrow"><Icon name="hive" size={19} /> {t.inside}</p><h2>{t.scienceTitle}</h2>
+            <span className="badge formula-upgrade">{t.formulaUpgrade}</span><p>{t.scienceText}</p>
+          </div>
+          <div className="ingredient-grid">{t.ingredients.map(([name, compound, detail, isNew], index) => <details className="ingredient" key={ingredientIcons[index]}>
+            <summary><span className="ingredient-icon"><Icon name={ingredientIcons[index]} size={25} /></span>
+              <span><strong>{name}</strong>{isNew && <span className="badge formula-new">{t.newFormula}</span>}<small>{compound}</small></span>
+              <span className="expand-icon"><Icon name="plus" size={18} /></span></summary><p>{detail}</p>
           </details>)}</div>
           <FieldCalculator t={t} formats={formats} />
           <div className="research-strip">
