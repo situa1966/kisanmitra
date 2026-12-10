@@ -68,3 +68,7 @@
   .admin-fields > .button { justify-self: start; }
   .admin-list .admin-inline { margin-left: auto; }
 }
+.voice-admin-heading { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.voice-admin-preview { display: grid; gap: 5px; }
+.voice-admin-preview audio { width: min(100%, 350px); }
+.admin-fields select { min-height: 44px; padding: 6px 8px; border: 1px solid #817c64; border-radius: 7px; background: white; }

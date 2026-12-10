@@ -5,6 +5,7 @@ import { FieldCalculator, BoxCalculator } from './calculators';
 import { FarmersSection, ShortsSection, WomenPilot, useLiveContent } from './live-content';
 import { formatters, ingredientIcons, interpolate, journeyPhotos, languages, languageKey, nav, products, translations } from './content';
 import { checked, leadTables, supabase } from './supabase';
+import { VoiceSahayak } from './voice';
 import './styles.css';
 
 const paths = {
@@ -169,6 +170,17 @@ function App() {
       setQuantity('1');
     }
     setModal({ kind, step });
+  }
+
+  function voiceAction(action) {
+    const women = action === 'women';
+    setMode(women ? 'creators' : 'shop');
+    if (action === 'prebook') open('order');
+    else {
+      const id = women ? 'creators' : 'field-calculator';
+      if (window.location.hash === `#${id}`) document.getElementById(id)?.scrollIntoView();
+      else window.location.hash = id;
+    }
   }
 
   function handleInvalid(event, kind) {
@@ -347,6 +359,7 @@ function App() {
         <div><p>{t.footerLaunch}</p><span className="footer-badge"><Icon name="pin" size={17} /> {t.footerBadge}</span></div>
       </div>
     </footer>
+    <VoiceSahayak language={language} t={t} number={number} onAction={voiceAction} />
     {modal && <Modal key={modal.kind} title={titles[modal.kind]} closeLabel={t.close} busy={Boolean(saving)} close={() => {
       if (pending.current) return;
       setModal(null);

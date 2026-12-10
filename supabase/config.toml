@@ -1,0 +1,4 @@
+project_id = "kisanmitra-store"
+
+[functions.kisan-voice]
+verify_jwt = false

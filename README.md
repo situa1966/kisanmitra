@@ -35,3 +35,11 @@ The English/Odia preference and launch countdown are stored in the browser. The 
 The public gallery reads active rows when the page loads. The media bucket serves public photos, including any photo whose direct URL someone already has after its story is hidden. Delete the story to remove its uploaded photo.
 
 The public forms write to `waitlist_leads`, `prebook_orders`, and `women_seller_leads`. The hero uses `get_waitlist_count()` for an aggregate count. Supabase should allow visitors to insert leads and run that count, with row reads, status changes, and deletes restricted to designated admins. The **Leads & Orders** tab shows and exports submitted records. The reservation token is displayed on the confirmation screen. Orders can be located in admin by name or phone.
+
+## Voice Sahayak
+
+Put `GEMINI_API_KEY` in the ignored `.env.local`. Run `npm ci` and `npm run dev -- --host 127.0.0.1`. The local Vite middleware sends text and recorded questions to Gemini. The browser only calls `/api/kisan-voice` and uses its microphone on the same local address. The server tries Gemini 2.5 Flash-Lite first and uses Gemini 3.5 Flash-Lite if Google returns a model-not-found response.
+
+Run [supabase_voice_faqs.sql](supabase_voice_faqs.sql) in the project's SQL Editor to seed four FAQ slots and create the public `voice-notes` bucket. Sign in to `/admin` and open **Voice FAQs (Sonakhi MP3)** to edit the answers and preview or publish recordings. The four built-in answers work before setup, with the browser's Listen option where a supported voice is installed.
+
+For production, add `GEMINI_API_KEY` in Supabase **Edge Functions → Secrets** and deploy `kisan-voice` from the repository with `supabase functions deploy kisan-voice --remote=YOUR_PROJECT_REF`. The production frontend uses the project’s function URL by default. Set `VITE_VOICE_API_URL` only when overriding that URL, and set the function's `KISAN_VOICE_ORIGINS` secret for any additional storefront origins. The public function applies per-instance request limits and sends only the visitor’s current question to Gemini. Set the Gemini project's quota for the intended public traffic.

@@ -1,6 +1,7 @@
 import React from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { formatters, translations } from './content';
+import { VoiceFaqManager } from './voice-admin';
 import { checked, contentTables, leadTables, orderedContent, photoPath, removePhoto, supabase, uploadPhoto, youtubeVideo } from './supabase';
 import './admin.css';
 
@@ -374,7 +375,7 @@ function Dashboard({ onBusy }) {
   }
 
   useEffect(() => {
-    if (kind === 'leads') return;
+    if (kind === 'leads' || kind === 'voice') return;
     const controller = new AbortController();
     function report(result) {
       if (!controller.signal.aborted) setList({ kind, ...result });
@@ -496,6 +497,8 @@ function Dashboard({ onBusy }) {
         key={id} aria-pressed={kind === id} onClick={() => setKind(id)} disabled={busy}>{title}</button>)}
       <button className="button admin-secondary" type="button" aria-pressed={kind === 'leads'}
         onClick={() => setKind('leads')} disabled={busy}>Leads &amp; Orders <span className="lead-count-badge">{totalLeads}</span></button>
+      <button className="button admin-secondary" type="button" aria-pressed={kind === 'voice'}
+        onClick={() => setKind('voice')} disabled={busy}>Voice FAQs (Sonakhi MP3)</button>
     </nav>
     {toast && <div className={`admin-toast${toast.error ? ' admin-toast-error' : ''}`} role={toast.error ? 'alert' : 'status'}>
       <span>{toast.text}</span>
@@ -504,7 +507,9 @@ function Dashboard({ onBusy }) {
     {cleanup.length > 0 && <button className="button admin-secondary" disabled={busy} onClick={() => act(async () => {
       for (const path of cleanup) await removeOrQueue(path);
     }, 'Photos removed', false)}>Retry photo cleanup</button>}
-    {kind === 'leads' ? <LeadManager counts={leadCounts} revision={revision} busy={busy} refresh={refresh} act={act} /> : <>
+    {kind === 'voice' && <VoiceFaqManager act={act} revision={revision} refresh={refresh} busy={busy} />}
+    {kind === 'leads' && <LeadManager counts={leadCounts} revision={revision} busy={busy} refresh={refresh} act={act} />}
+    {Object.hasOwn(sections, kind) && <>
       {kind === 'women' && (stats
         ? <StatsForm key={stats.updated_at} stats={stats} busy={busy} onSave={saveStats} />
         : <button className="button admin-secondary" type="button" onClick={refresh} disabled={busy}>Reload pilot stats</button>)}

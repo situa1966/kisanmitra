@@ -97,7 +97,7 @@ function MaterialCalculator({ config, t, formats }) {
     return interpolate(t[key], formatted);
   }
 
-  return <section className={`calculator ${id}-calculator`} aria-labelledby={`${id}-calculator-title`}>
+  return <section className={`calculator ${id}-calculator`} id={`${id}-calculator`} aria-labelledby={`${id}-calculator-title`}>
     <h3 id={`${id}-calculator-title`}>{fieldCalculator ? t.fieldTitle : t.boxTitle}</h3>
     <div className="ratio-card">
       <strong>{fieldCalculator ? t.fieldRatioTitle : t.boxRatioTitle}</strong>

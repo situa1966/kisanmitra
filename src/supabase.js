@@ -85,10 +85,14 @@ export async function uploadPhoto(file, folder) {
 }
 
 export function photoPath(photoUrl, folder) {
-  if (!photoUrl) return null;
+  return supabasePublicObjectPath(photoUrl, bucket, folder);
+}
+
+export function supabasePublicObjectPath(publicUrl, bucketName, folder) {
+  if (!publicUrl) return null;
   try {
-    const path = new URL(photoUrl);
-    const prefix = `/storage/v1/object/public/${bucket}/`;
+    const path = new URL(publicUrl);
+    const prefix = `/storage/v1/object/public/${bucketName}/`;
     if (path.origin !== new URL(url).origin || !path.pathname.startsWith(prefix)) return null;
     const object = decodeURIComponent(path.pathname.slice(prefix.length));
     return object.startsWith(`${folder}/`) && !object.split('/').some(part => part === '..' || part === '.')
